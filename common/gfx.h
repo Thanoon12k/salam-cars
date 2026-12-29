@@ -29,6 +29,11 @@ void g_textf(float x, float y, float size, uint32_t c, int align, const char *fm
 int  g_text_wrap(float x, float y, float size, float maxw, uint32_t c, int align, const char *s);
 extern int g_btn_player;
 void g_button(float x, float y, float size, int b);
+/* pictures: ARGB assets (IMG1), drawn smoothly scaled; r > 0 rounds the corners */
+typedef struct { int w, h; uint32_t *px; } Img;
+Img *g_img(const char *name);
+void g_image(const Img *m, float x, float y, float w, float h, float r, int alpha);
+void g_clear(float x, float y, float w, float h);      /* hole in the overlay */
 /* rasterise a string to an 8-bit mask (used for 3D signs) */
 void g_text_mask(uint8_t *dst, int w, int h, const char *s);
 #endif

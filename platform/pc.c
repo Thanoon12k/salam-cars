@@ -4,10 +4,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../common/plat.h"
+#include "../common/r3d.h"
 Pad pads[2]; int two_players;
 uint32_t *fb; int fb_w = 1920, fb_h = 1080, fb_stride = 1920;
 static int want_h = 1080; static SDL_GameController *gc[2]; static int used_pad[2];
-static char save_path[1024];
+static char save_path[1024], base_path[1024]; int r_w, r_h; static SDL_Window *mkwin(int w, int h, Uint32 fl) {
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3); SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE); SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1); SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+    { SDL_Window *x = SDL_CreateWindow(game_title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, fl | SDL_WINDOW_OPENGL); if (!x || !SDL_GL_CreateContext(x) || !gpu_init(x)) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, game_title, "OpenGL 3.3 is needed. Update the graphics driver.", 0); return 0; } return x; }
+}
+const char *plat_asset(const char *f) { static char p[1200]; snprintf(p, sizeof p, "%sassets/%s", base_path, f); { FILE *t = fopen(p, "rb"); if (t) fclose(t); else snprintf(p, sizeof p, "assets/%s", f); } return p; }
 int plat_is_console(void) { return 0; }
 double plat_time(void) { return SDL_GetPerformanceCounter() / (double)SDL_GetPerformanceFrequency(); }
 void plat_set_render_height(int h) { want_h = h; }
@@ -17,7 +22,7 @@ static const char *padl[B_COUNT] = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", 
 const char *plat_button_label(int p, int b) {
     const char *l;
     if (used_pad[p]) return padl[b];
-    if (p == 1) { if (b == B_L2) return "Dn"; if (b == B_R2) return "Up"; l = kl2[b]; } else l = kl1[b];
+    if (p == 1) { if (b == B_L2) return "\x02"; if (b == B_R2) return "\x01"; l = kl2[b]; } else { static const char *wasd[4] = {"W", "S", "A", "D"}; l = b >= B_UP && b <= B_RIGHT && two_players ? wasd[b - B_UP] : kl1[b]; }
     return l;
 }
 int plat_save(const char *t) { FILE *f = fopen(save_path, "wb"); if (!f) return 0; fputs(t, f); fclose(f); return 1; }
@@ -26,7 +31,7 @@ static void audio_cb(void *u, Uint8 *s, int len) { (void)u; game_audio((float *)
 static float ax(SDL_GameController *c, int a) { float v = SDL_GameControllerGetAxis(c, a) / 32767.f; float m = v < 0 ? -v : v; if (m < .2f) return 0; m = (m - .2f) / .8f; return v < 0 ? -m : m; }
 static void open_pads(void) {
     int i, n = 0; for (i = 0; i < 2; i++) if (gc[i]) { SDL_GameControllerClose(gc[i]); gc[i] = 0; }
-    for (i = 0; i < SDL_NumJoysticks() && n < 2; i++) if (SDL_IsGameController(i) && (gc[n] = SDL_GameControllerOpen(i))) n++;
+    for (i = 0; i < SDL_NumJoysticks() && n < 2; i++) if (SDL_IsGameController(i) && (gc[n] = SDL_GameControllerOpen(i))) used_pad[n++] = 1;
 }
 static uint32_t prev_raw[2], edge[2]; static float fake_key[SDL_NUM_SCANCODES];
 static void poll(void) {
@@ -56,6 +61,7 @@ static void poll(void) {
         q->connected = 1; q->held = h; edge[p] |= h & ~prev_raw[p]; prev_raw[p] = h;
     }
 }
+static void frame(void) { memset(fb, 0, fb_stride * fb_h * 4); gpu_frame_begin(r_w, r_h); game_draw(); gpu_frame_end(fb, fb_w, fb_h); }
 /* headless script: "frame:key[+dur];..." e.g. "10:Space;60:W+300" ; ends after N ticks */
 typedef struct { int f, d, k; } Scr;
 int main(int argc, char **argv) {
@@ -69,13 +75,15 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--height") && i + 1 < argc) want_h = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--bench")) bench = 1;
     }
-    if (shots) { SDL_setenv("SDL_VIDEODRIVER", "dummy", 1); SDL_setenv("SDL_AUDIODRIVER", "dummy", 1); }
+    if (shots) SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER)) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "SDL", SDL_GetError(), 0); return 1; }
     { char *pp = SDL_GetPrefPath("SalamAhmad", game_id); snprintf(save_path, sizeof save_path, "%ssave.txt", pp ? pp : ""); SDL_free(pp); if (shots) snprintf(save_path, sizeof save_path, "%s.save", prefix); }
-    fb = malloc(2560 * 1440 * 4);
+    { char *bp = SDL_GetBasePath(); snprintf(base_path, sizeof base_path, "%s", bp ? bp : ""); SDL_free(bp); }
+    fb = calloc(2560 * 1440, 4);
     if (shots) {
         static Scr sc[256]; int n = 0; const char *s = script; double t0 = 0, tm = 0; int nd = 0; fb_h = want_h; fb_w = fb_stride = want_h * 16 / 9;
         while (*s && n < 256) { char key[32] = ""; int a = 0, d = 2; if (sscanf(s, "%d:%31[^+;]+%d", &a, key, &d) >= 2) { sc[n].f = a; sc[n].d = d; sc[n++].k = SDL_GetScancodeFromName(key); } s = strchr(s, ';'); if (!s) break; s++; }
+        r_w = fb_w; r_h = fb_h; { SDL_Window *hw = mkwin(fb_w, fb_h, SDL_WINDOW_BORDERLESS); if (!hw) return 1; } { uint32_t *px = malloc(fb_w * fb_h * 4);
         srand(1); game_init();
         for (i = 0; i < shots; i++) {
             for (int j = 0; j < n; j++) fake_key[sc[j].k] = 0;
@@ -83,26 +91,25 @@ int main(int argc, char **argv) {
             poll(); for (int p = 0; p < 2; p++) { pads[p].pressed = edge[p]; edge[p] = 0; } game_tick();
             { float tmp[1600]; game_audio(tmp, 800); }
             if (bench || (every && i % every == every - 1) || i == shots - 1) {
-                t0 = plat_time(); game_draw(); tm += plat_time() - t0; nd++;
+                t0 = plat_time(); frame(); if (bench) gpu_read(px); tm += plat_time() - t0; nd++;
                 if ((every && i % every == every - 1) || i == shots - 1) {
-                    char nm[600]; FILE *f; snprintf(nm, sizeof nm, "%s_%05d.ppm", prefix, i + 1); f = fopen(nm, "wb"); fprintf(f, "P6 %d %d 255\n", fb_w, fb_h);
-                    for (int y = 0; y < fb_h; y++) for (int x = 0; x < fb_w; x++) { uint32_t c = fb[y * fb_stride + x]; fputc(c >> 16, f); fputc(c >> 8, f); fputc(c, f); } fclose(f);
+                    char nm[600]; FILE *f; gpu_read(px); snprintf(nm, sizeof nm, "%s_%05d.ppm", prefix, i + 1); f = fopen(nm, "wb"); fprintf(f, "P6 %d %d 255\n", fb_w, fb_h);
+                    for (int y = 0; y < fb_h; y++) for (int x = 0; x < fb_w; x++) { uint32_t c = px[y * fb_w + x]; fputc(c >> 16, f); fputc(c >> 8, f); fputc(c, f); } fclose(f);
                 }
             }
         }
-        printf("avg draw %.2f ms over %d frames\n", tm / nd * 1000, nd); return 0;
+        } printf("avg draw %.2f ms over %d frames\n", tm / nd * 1000, nd); return 0;
     }
-    SDL_Window *w = SDL_CreateWindow(game_title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 720, SDL_WINDOW_RESIZABLE | (full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
-    SDL_Renderer *r = SDL_CreateRenderer(w, -1, SDL_RENDERER_PRESENTVSYNC); if (!r) r = SDL_CreateRenderer(w, -1, SDL_RENDERER_SOFTWARE);
-    SDL_Texture *t = 0; int tw = 0; SDL_AudioSpec as = {0}; SDL_AudioDeviceID dev; double last, acc = 0; int run = 1;
+    SDL_Window *w = mkwin(1280, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0)); if (!w) return 1;
+    SDL_AudioSpec as = {0}; SDL_AudioDeviceID dev; double last, acc = 0; int run = 1; if (SDL_GL_SetSwapInterval(-1)) SDL_GL_SetSwapInterval(1);
     if (full) SDL_ShowCursor(0);
+    fb_h = 720; fb_w = fb_stride = 1280; r_w = 1280; r_h = 720; memset(fb, 0, 1280 * 720 * 4); gpu_frame_begin(r_w, r_h); { extern void game_loading(void); game_loading(); } gpu_frame_end(fb, fb_w, fb_h); SDL_GL_SwapWindow(w);
     game_init(); open_pads();
     as.freq = 48000; as.format = AUDIO_F32SYS; as.channels = 2; as.samples = 1024; as.callback = audio_cb;
     dev = SDL_OpenAudioDevice(0, 0, &as, 0, 0); if (dev) SDL_PauseAudioDevice(dev, 0);
     last = plat_time();
     while (run && !game_wants_quit()) {
-        SDL_Event e; double now;
+        SDL_Event e; double now; int ww, wh;
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_QUIT) run = 0;
             if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) open_pads();
@@ -111,9 +118,8 @@ int main(int argc, char **argv) {
         now = plat_time(); acc += now - last; last = now; if (acc > .1) acc = .1;
         poll();
         while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge[i]; edge[i] = 0; } game_tick(); acc -= 1 / 60.; }
-        if (tw != want_h) { tw = want_h; fb_h = want_h; fb_w = fb_stride = want_h * 16 / 9; if (t) SDL_DestroyTexture(t); t = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, fb_w, fb_h); }
-        game_draw(); SDL_UpdateTexture(t, 0, fb, fb_stride * 4);
-        { int ww, wh; SDL_Rect d; SDL_GetRendererOutputSize(r, &ww, &wh); d.w = ww; d.h = ww * 9 / 16; if (d.h > wh) { d.h = wh; d.w = wh * 16 / 9; } d.x = (ww - d.w) / 2; d.y = (wh - d.h) / 2; SDL_SetRenderDrawColor(r, 0, 0, 0, 255); SDL_RenderClear(r); SDL_RenderCopy(r, t, 0, &d); SDL_RenderPresent(r); }
+        SDL_GL_GetDrawableSize(w, &ww, &wh); r_h = ww * 9 / 16 > wh ? wh : ww * 9 / 16; if (r_h > want_h) r_h = want_h; if (r_quality == 0 && r_h > 720) r_h = 720; if (r_h < 240) r_h = 240; r_w = r_h * 16 / 9 & ~1; r_h &= ~1; fb_h = r_h > 1080 ? 1080 : r_h; fb_w = fb_stride = fb_h * 16 / 9;
+        frame(); SDL_GL_SwapWindow(w);
     }
     if (dev) SDL_CloseAudioDevice(dev);
     SDL_Quit(); return 0;

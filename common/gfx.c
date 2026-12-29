@@ -1,6 +1,7 @@
 #include "gfx.h"
 #include "font.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -17,12 +18,14 @@ uint32_t g_mix(uint32_t a, uint32_t b, float t) {
     for (i = 0; i < 32; i += 8) { int x = (a >> i) & 255, y = (b >> i) & 255; r |= (uint32_t)(x + (((y - x) * k) >> 8)) << i; }
     return r;
 }
+/* the canvas is a premultiplied overlay above the 3D picture: every channel, alpha included, moves towards the opaque source */
 static inline uint32_t blend(uint32_t d, uint32_t s, int a) {   /* a 0..256 */
-    uint32_t rb = d & 0xFF00FF, g = d & 0x00FF00;
-    rb += (((s & 0xFF00FF) - rb) * a) >> 8; g += (((s & 0x00FF00) - g) * a) >> 8;
-    return (rb & 0xFF00FF) | (g & 0x00FF00);
+    uint32_t rb = d & 0xFF00FF, ag = (d >> 8) & 0xFF00FF; s |= 0xFF000000u;
+    rb += (((s & 0xFF00FF) - rb) * a) >> 8; ag += ((((s >> 8) & 0xFF00FF) - ag) * a) >> 8;
+    return (rb & 0xFF00FF) | ((ag & 0xFF00FF) << 8);
 }
 static void span(uint32_t *p, int n, uint32_t c, int a) {
+    c |= 0xFF000000u;
     if (a >= 255) { while (n >= 4) { p[0] = c; p[1] = c; p[2] = c; p[3] = c; p += 4; n -= 4; } while (n-- > 0) *p++ = c; }
     else if (a > 0) { while (n-- > 0) { *p = blend(*p, c, a); p++; } }
 }
@@ -223,7 +226,7 @@ static void draw_glyphs(uint8_t *mask, int mw, int mh, float px, float py, float
                 int t = a[ui] * (256 - uf) + a[ui + 1] * uf, q = b[ui] * (256 - uf) + b[ui + 1] * uf, s = (t * (256 - vf) + q * vf) >> 12;   /* *16 */
                 int cov = (((s - 2048) * ig) >> 8) + bias;
                 if (cov <= 0) continue; if (cov > 256) cov = 256;
-                if (mask) { int z = cov > 255 ? 255 : cov; if (z > m[x]) m[x] = z; } else { cov = (cov * al) >> 8; d[x] = cov >= 255 ? c : blend(d[x], c, cov); }
+                if (mask) { int z = cov > 255 ? 255 : cov; if (z > m[x]) m[x] = z; } else { cov = (cov * al) >> 8; d[x] = blend(d[x], c, cov >= 255 ? 256 : cov); }
             }
         }
     }
@@ -234,6 +237,7 @@ void g_button(float x, float y, float size, int b) {
         PG sv[MAXG]; int n = npg; memcpy(sv, pg, sizeof(PG) * n);
         float w = strlen(l) > 1 ? size * (.5f + .42f * strlen(l)) : size * 1.05f;
         g_rrect(x - w / 2, y - size * .52f, w, size * 1.08f, size * .2f, RGB(20, 24, 32)); g_rrect(x - w / 2 + size * .05f, y - size * .48f, w - size * .1f, size * .92f, size * .17f, RGB(240, 240, 235));
+        if (*l < 3) { float q = size * .24f * (*l == 1 ? -1 : 1); g_tri(x, y + q, x + size * .26f, y - q * .8f, x - size * .26f, y - q * .8f, RGB(25, 30, 40)); } else
         g_text(x, y - size * .02f, size * .74f, RGB(25, 30, 40), A_CENTER, l);
         memcpy(pg, sv, sizeof(PG) * n); npg = n; return;
     }
@@ -277,4 +281,28 @@ int g_text_wrap(float x, float y, float size, float maxw, uint32_t c, int al, co
 void g_text_mask(uint8_t *dst, int w, int h, const char *s) {
     float tw = layout(s) * font_em, sc = (float)h * .82f / font_em; if (tw * sc > w * .92f) sc = w * .92f / tw;
     memset(dst, 0, w * h); draw_glyphs(dst, w, h, (w - tw * sc) * .5f, h * .5f + font_em * sc * .24f, sc, 0xFFFFFFFF, 0);
+}
+/* ---- pictures ---- */
+#include <stdio.h>
+extern const char *plat_asset(const char *file);
+void g_clear(float x, float y, float w, float h) { int a = (int)(x * g_s + g_ox + .5f), b = (int)(y * g_s + g_oy + .5f), c = (int)((x + w) * g_s + g_ox + .5f), d = (int)((y + h) * g_s + g_oy + .5f); if (a < cx0) a = cx0; if (b < cy0) b = cy0; if (c > cx1) c = cx1; if (d > cy1) d = cy1; for (; b < d; b++) if (c > a) memset(fb + b * fb_stride + a, 0, (c - a) * 4); }
+Img *g_img(const char *name) {
+    static struct { char n[24]; Img m; } t[24]; static int nt; int i, n; char f[48]; uint8_t h[12], *b; FILE *fp;
+    for (i = 0; i < nt; i++) if (!strcmp(t[i].n, name)) return &t[i].m;
+    if (nt >= 24) return &t[0].m; snprintf(t[nt].n, 24, "%s", name); snprintf(f, sizeof f, "%s.img", name); fp = fopen(plat_asset(f), "rb"); if (!fp) return &t[nt++].m;
+    if (fread(h, 1, 12, fp) == 12 && !memcmp(h, "IMG1", 4)) { Img *m = &t[nt].m; m->w = h[4] | h[5] << 8; m->h = h[8] | h[9] << 8; n = m->w * m->h; b = malloc(n * 4); m->px = malloc(n * 4); if ((int)fread(b, 4, n, fp) == n) for (i = 0; i < n; i++) m->px[i] = b[i * 4] | b[i * 4 + 1] << 8 | b[i * 4 + 2] << 16 | (uint32_t)b[i * 4 + 3] << 24; free(b); }
+    fclose(fp); return &t[nt++].m;
+}
+void g_image(const Img *m, float x, float y, float w, float h, float r, int al) {
+    float px = x * g_s + g_ox, py = y * g_s + g_oy, pw = w * g_s, ph = h * g_s, R = r * g_s; int X, Y, x0 = (int)floorf(px), y0 = (int)floorf(py), x1 = (int)ceilf(px + pw), y1 = (int)ceilf(py + ph); if (!m || !m->px) return;
+    if (x0 < cx0) x0 = cx0; if (y0 < cy0) y0 = cy0; if (x1 > cx1) x1 = cx1; if (y1 > cy1) y1 = cy1;
+    for (Y = y0; Y < y1; Y++) {
+        float v = (Y + .5f - py) / ph * m->h - .5f; int iv, fv; uint32_t *d = fb + Y * fb_stride; if (v < 0) v = 0; if (v > m->h - 1.001f) v = m->h - 1.001f; iv = (int)v; fv = (int)((v - iv) * 256);
+        for (X = x0; X < x1; X++) {
+            float u = (X + .5f - px) / pw * m->w - .5f, cov = 1; int iu, fu, k, a; const uint32_t *p; uint32_t c = 0; if (u < 0) u = 0; if (u > m->w - 1.001f) u = m->w - 1.001f; iu = (int)u; fu = (int)((u - iu) * 256); p = m->px + iv * m->w + iu;
+            if (R > 0) { float qx = fabsf(X + .5f - px - pw / 2) - (pw / 2 - R), qy = fabsf(Y + .5f - py - ph / 2) - (ph / 2 - R); if (qx > 0 && qy > 0) cov = R - sqrtf(qx * qx + qy * qy) + .5f; else cov = R - (qx > qy ? qx : qy) + .5f; if (cov <= 0) continue; if (cov > 1) cov = 1; }
+            for (k = 0; k < 32; k += 8) { int t = (p[0] >> k & 255) * (256 - fu) + (p[1] >> k & 255) * fu, b = (p[m->w] >> k & 255) * (256 - fu) + (p[m->w + 1] >> k & 255) * fu; c |= (uint32_t)((t * (256 - fv) + b * fv) >> 16) << k; }
+            a = (int)((c >> 24) * al / 255 * cov * 257 / 256); if (a > 255) a = 256; d[X] = blend(d[X], c, a);
+        }
+    }
 }

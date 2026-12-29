@@ -19,12 +19,14 @@ extern int two_players;         /* set by the game: how to split the keyboard */
 extern const char *game_title, *game_id;
 void game_init(void);
 void game_tick(void);           /* fixed 60 Hz */
-void game_draw(void);           /* draw into fb */
+void game_draw(void);           /* r_view() calls, then the overlay into fb */
+void game_loading(void);        /* overlay only, shown while game_init runs */
 void game_audio(float *lr, int frames);  /* interleaved stereo, 48 kHz, called from the audio thread */
 int  game_wants_quit(void);
 
 /* provided by the platform */
-extern uint32_t *fb; extern int fb_w, fb_h, fb_stride;   /* XRGB8888, stride in pixels */
+extern uint32_t *fb; extern int fb_w, fb_h, fb_stride;   /* overlay (HUD, menus): premultiplied ARGB8888, cleared every frame */
+extern int r_w, r_h;                                     /* size of the 3D picture in pixels */
 const char *plat_button_label(int player, int b);        /* NULL => draw the pad symbol */
 void plat_set_render_height(int h);                       /* applied on the next frame */
 int  plat_save(const char *text);

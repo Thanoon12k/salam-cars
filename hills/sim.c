@@ -1,20 +1,24 @@
 #include "hills.h"
-const char *upg_name[NUPG] = {"المكينة", "الدبلات", "التايرات", "خزان البانزين"};
+const char *upg_name[NUPG] = {"المكينة", "الدبلات", "التايرات", "تانكي البانزين"};
 /* hull points: local metres, y up, origin at the chassis centre of mass */
 const CarDef cars[NCARS] = {
- {"سيارة سلام", "صغيرة وخفيفة وما تعصي عليها طلعة", 0, 1.0f, .11f, {-1.12f, 1.12f}, -.42f, {.40f, .40f}, {.6f, .4f}, 5.6f, 36, 62, 5.0f, 1.0f, 30, -.12f, .92f, 0, 8, {-1.75f,-.28f, 1.75f,-.28f, 1.8f,.12f, .95f,.28f, .55f,.72f, -.95f,.78f, -1.7f,.3f, -1.78f,0}},
- {"سيارة أحمد", "ثگيلة وثابتة، عزمها من جوه", 0, 1.2f, .13f, {-1.18f, 1.2f}, -.44f, {.43f, .43f}, {.55f, .45f}, 6.4f, 33, 70, 5.8f, 1.06f, 32, -.2f, .95f, 0, 8, {-1.85f,-.28f, 1.85f,-.28f, 1.88f,.18f, 1.0f,.32f, .5f,.8f, -1.55f,.82f, -1.85f,.35f, -1.88f,0}},
- {"ونيت المطعم", "يوصل التمن حار حتى لو طار بالهوا", 15000, 1.35f, .14f, {-1.35f, 1.3f}, -.42f, {.46f, .46f}, {.65f, .35f}, 8.0f, 36, 82, 6.6f, 1.05f, 36, .35f, .98f, 2, 8, {-2.05f,-.25f, 2.0f,-.25f, 2.02f,.2f, 1.2f,.35f, .85f,.86f, -.15f,.88f, -.25f,.35f, -2.05f,.35f}},
- {"الستوتة", "ثلاث تايرات وقلب شجاع", 35000, .8f, .09f, {-1.0f, 1.15f}, -.40f, {.38f, .36f}, {.9f, .1f}, 5.4f, 42, 58, 4.4f, 1.08f, 34, .32f, 1.0f, 1, 7, {-1.6f,-.22f, 1.35f,-.22f, 1.35f,.35f, .55f,.45f, .05f,.55f, -1.6f,.5f, -1.65f,0}},
- {"بگي البادية", "نوابضه تاكل الكثبان أكل", 80000, .95f, .14f, {-1.25f, 1.28f}, -.50f, {.54f, .50f}, {.6f, .4f}, 9.2f, 38, 56, 4.8f, 1.2f, 38, -.1f, .92f, 0, 7, {-1.5f,-.25f, 1.55f,-.25f, 1.7f,.0f, .7f,.35f, .1f,.98f, -.75f,.95f, -1.5f,.2f}},
- {"باص الخط", "كل الركاب يصيحون: نازل يمّ!", 150000, 1.9f, .2f, {-1.55f, 1.55f}, -.62f, {.48f, .48f}, {.55f, .45f}, 13.5f, 36, 128, 10.0f, 1.12f, 46, 1.35f, .78f, 2, 6, {-2.4f,-.42f, 2.4f,-.42f, 2.42f,.3f, 2.1f,1.05f, -2.3f,1.05f, -2.42f,0}},
+ {"سيارة سلام", "صغيرة وخفيفة وما تعصى عليها طلعة", 0, 1.0f, 0.11f, {-1.12f, 1.14f}, -0.35f, {0.29f, 0.29f}, {0.6f, 0.4f}, 4.1f, 50.0f, 71.0f, 5.3f, 1.0f, 30.0f, -0.12f, 0.94f, ENG_CAR, 8, {-1.78f,-0.36f, 1.8f,-0.36f, 1.88f,-0.02f, 0.95f,0.28f, 0.35f,0.78f, -0.85f,0.8f, -1.75f,0.31f, -1.86f,-0.04f}, 0.26f, 0.0f, 0.64f},
+ {"سيارة أحمد", "ثگيلة وثابتة، عزمها من جوه", 0, 1.2f, 0.13f, {-1.38f, 1.36f}, -0.345f, {0.315f, 0.315f}, {0.55f, 0.45f}, 4.75f, 45.5f, 57.0f, 4.9f, 1.06f, 32.0f, -0.2f, 0.93f, ENG_SALOON, 8, {-2.15f,-0.36f, 2.15f,-0.36f, 2.26f,-0.01f, 1.1f,0.29f, 0.45f,0.76f, -1.0f,0.78f, -1.9f,0.34f, -2.26f,-0.01f}, 0.3f, 0.0f, 0.66f},
+ {"ونيت المطعم", "يوصل التمن حار حتى لو طار بالهوا", 15000, 1.35f, 0.14f, {-1.55f, 1.47f}, -0.42f, {0.36f, 0.36f}, {0.65f, 0.35f}, 6.3f, 46.0f, 123.0f, 7.3f, 1.05f, 36.0f, 0.3f, 1.12f, ENG_PICKUP, 8, {-2.5f,-0.33f, 2.3f,-0.36f, 2.37f,0.07f, 1.35f,0.32f, 0.75f,0.94f, -0.45f,0.98f, -2.45f,0.72f, -2.6f,0.12f}, 0.2f, 0.05f, 0.78f},
+ {"الستوتة", "ثلاث تايرات وقلب شجاع", 35000, 0.8f, 0.09f, {-0.9f, 1.2f}, -0.37f, {0.33f, 0.33f}, {0.9f, 0.1f}, 4.75f, 48.5f, 84.0f, 4.6f, 1.08f, 34.0f, 0.25f, 0.96f, ENG_TRIKE, 7, {-1.6f,-0.3f, 1.3f,-0.25f, 1.4f,0.25f, 0.67f,0.35f, 0.15f,0.3f, -1.55f,0.3f, -1.63f,0.0f}, 0.17f, -0.05f, 0.7f},
+ {"بگي البادية", "دبلاته تاكل تلول الرمل أكل", 80000, 0.95f, 0.14f, {-1.15f, 1.27f}, -0.32f, {0.42f, 0.42f}, {0.6f, 0.4f}, 7.2f, 49.0f, 34.0f, 4.2f, 1.2f, 38.0f, -0.1f, 1.0f, ENG_BUGGY, 7, {-1.3f,-0.36f, 1.4f,-0.36f, 1.53f,-0.04f, 0.7f,0.26f, 0.1f,0.84f, -0.55f,0.86f, -1.4f,0.21f}, 0.38f, -0.05f, 0.74f},
+ {"باص الخط", "كل الركاب يصيحون: نازل هنا!", 150000, 1.9f, 0.2f, {-1.42f, 1.5f}, -0.54f, {0.32f, 0.32f}, {0.55f, 0.45f}, 7.5f, 57.0f, 79.0f, 10.4f, 1.0f, 46.0f, 1.0f, 1.28f, ENG_BUS, 7, {-2.35f,-0.56f, 2.28f,-0.56f, 2.36f,-0.06f, 1.6f,0.74f, 1.1f,1.14f, -2.2f,1.16f, -2.42f,0.14f}, 0.24f, 0.0f, 0.86f},
+ {"تركتر الفلاح", "بطيء بس يطلع الجبل", 60000, 1.7f, 0.3f, {-0.65f, 1.23f}, -0.26f, {0.72f, 0.4f}, {0.8f, 0.2f}, 20.4f, 16.5f, 96.0f, 8.4f, 1.15f, 40.0f, -0.45f, 1.44f, ENG_TRACTOR, 7, {-1.15f,-0.36f, 1.5f,-0.36f, 1.6f,0.02f, 1.35f,0.34f, 0.2f,1.28f, -1.25f,1.3f, -1.35f,0.02f}, 0.16f, -0.15f, 0.98f},
+ {"الماطور الجبلي", "خفيف وواگف على تاير واحد", 45000, 0.45f, 0.06f, {-0.62f, 0.74f}, -0.46f, {0.34f, 0.34f}, {1.0f, 0.0f}, 2.75f, 56.0f, 21.0f, 1.9f, 1.2f, 26.0f, -0.08f, 1.0f, ENG_BIKE, 6, {-0.38f,-0.4f, 0.37f,-0.4f, 0.72f,0.3f, 0.37f,0.42f, -0.83f,0.18f, -0.53f,-0.2f}, 0.34f, -0.02f, 0.8f},
+ {"كوبيه الليل", "عريضة ودفعها ورة، تحب التبليط", 110000, 1.15f, 0.13f, {-1.42f, 1.5f}, -0.24f, {0.36f, 0.36f}, {1.0f, 0.0f}, 6.7f, 62.0f, 105.0f, 6.6f, 1.16f, 32.0f, -0.25f, 0.91f, ENG_V8, 8, {-2.2f,-0.36f, 2.25f,-0.36f, 2.38f,0.02f, 1.1f,0.3f, 0.35f,0.7f, -0.95f,0.74f, -2.1f,0.38f, -2.34f,0.0f}, 0.2f, 0.0f, 0.6f},
+ {"برق الصحرا", "واطية وسريعة وما تنتظر أحد", 220000, 1.05f, 0.12f, {-1.24f, 1.4f}, -0.175f, {0.345f, 0.345f}, {0.7f, 0.3f}, 7.0f, 72.0f, 122.0f, 7.4f, 1.22f, 30.0f, -0.05f, 0.8f, ENG_SPORT, 8, {-2.05f,-0.32f, 2.05f,-0.32f, 2.24f,-0.07f, 1.2f,0.28f, 0.45f,0.56f, -0.5f,0.63f, -1.9f,0.36f, -2.16f,0.03f}, 0.16f, 0.0f, 0.52f},
 };
 const Stage stages[NSTAGES] = {
- {"بساتين ديالى", "نخل وبرتقال وطلعات خفيفة", 0, 13, 1.0f, 0, RGB(92,178,232), RGB(214,240,238), RGB(150,196,196), RGB(120,176,150), RGB(94,156,92), RGB(116,190,66), RGB(80,150,48), RGB(150,104,62), RGB(124,82,48), RGB(98,64,38)},
- {"بادية السماوة", "كثبان عالية ورمل ناعم", 10000, 13, .84f, 4, RGB(236,148,86), RGB(255,226,168), RGB(224,162,112), RGB(214,150,92), RGB(206,142,78), RGB(244,204,122), RGB(226,178,96), RGB(214,162,88), RGB(190,136,70), RGB(162,110,56)},
- {"جبال كردستان", "ثلج وطلعات تگطع النفس", 40000, 13, .66f, 3, RGB(110,146,196), RGB(226,236,246), RGB(168,188,214), RGB(142,164,194), RGB(104,132,140), RGB(248,252,255), RGB(206,224,240), RGB(116,112,124), RGB(94,90,104), RGB(72,70,84)},
- {"الأهوار", "جسور خشب ومشاحيف وگصب", 75000, 13, .92f, 2, RGB(244,132,104), RGB(255,214,150), RGB(196,140,140), RGB(150,122,130), RGB(110,120,96), RGB(150,160,78), RGB(112,126,58), RGB(112,84,60), RGB(88,64,46), RGB(66,48,36)},
- {"فوگ الغيم", "حلم سلام وأحمد: كلشي خفيف", 130000, 5.2f, .95f, 1, RGB(48,38,104), RGB(236,140,186), RGB(116,84,160), RGB(150,104,178), RGB(188,136,200), RGB(255,250,255), RGB(226,206,240), RGB(198,170,222), RGB(170,140,206), RGB(142,112,186)},
+ {"بساتين ديالى", "نخل وبرتقال وطلعات خفيفة", 0, 13, 1.0f, 0, RGB(92,178,232), RGB(214,240,238), RGB(150,196,196), RGB(120,176,150), RGB(94,156,92), RGB(116,190,66), RGB(80,150,48), RGB(150,104,62), RGB(124,82,48), RGB(98,64,38), .015f, .000f, .85f},
+ {"بادية السماوة", "تلول رمل عالية وناعمة", 10000, 13, .84f, 4, RGB(236,148,86), RGB(255,226,168), RGB(224,162,112), RGB(214,150,92), RGB(206,142,78), RGB(244,204,122), RGB(226,178,96), RGB(214,162,88), RGB(190,136,70), RGB(162,110,56), .06f, .010f, .90f},
+ {"جبال كردستان", "ثلج وطلعات تگطع النفس", 40000, 13, .66f, 3, RGB(110,146,196), RGB(226,236,246), RGB(168,188,214), RGB(142,164,194), RGB(104,132,140), RGB(248,252,255), RGB(206,224,240), RGB(116,112,124), RGB(94,90,104), RGB(72,70,84), .02f, .002f, .80f},
+ {"الأهوار", "جسور خشب ومشاحيف وگصب", 75000, 13, .92f, 2, RGB(244,132,104), RGB(255,214,150), RGB(196,140,140), RGB(150,122,130), RGB(110,120,96), RGB(150,160,78), RGB(112,126,58), RGB(112,84,60), RGB(88,64,46), RGB(66,48,36), .04f, .006f, .85f},
+ {"فوگ الغيم", "حلم سلام وأحمد: كلشي خفيف", 130000, 5.2f, .95f, 1, RGB(48,38,104), RGB(236,140,186), RGB(116,84,160), RGB(150,104,178), RGB(188,136,200), RGB(255,250,255), RGB(226,206,240), RGB(198,170,222), RGB(170,140,206), RGB(142,112,186), .02f, .000f, .85f},
 };
 float H[NH]; Item items[MAXI]; int nitems; Part parts[MAXP]; Player P[2]; int nplayers, mode, stage; float race_len = 900, game_time, countdown; int upg[NCARS][NUPG];
 static uint32_t rs = 77; static int partn;
@@ -38,6 +42,7 @@ static void gen(int st) {
     /* clamp slope so that every stretch is climbable with upgrades */
     { float mx = st == 2 ? .62f : st == 1 ? .56f : st == 4 ? .66f : .58f; for (last = H[0], i = 1; i < NH; i++) { float d = H[i] - last, m = mx * STEP * (1 + (i * STEP) / 5000), dn = m * 1.5f; if (d > m) d = m; if (d < -dn) d = -dn; last += d; H[i] = last; } }
     for (int k = 0; k < 2; k++) for (i = 1; i < NH - 1; i++) H[i] = (H[i - 1] + 2 * H[i] + H[i + 1]) * .25f;
+    for (int k = 0; k < 12; k++) for (i = 1; i < NH - 1; i++) { float q = (H[i - 1] + H[i + 1]) * .5f - H[i]; if (q > .05f) H[i] += q - .05f; }
     { float o = H[40]; for (i = 0; i < NH; i++) H[i] -= o; }
     for (i = 0; i < 30; i++) { float w = (30 - i) * STEP; if (w > 2) H[i] = H[30] + (w - 2) * 1.3f; }   /* wall behind the start */
 }
@@ -56,7 +61,7 @@ static void place_player(Player *p, float x) {
     const CarDef *d = &cars[p->car]; int i; float sl = (terrain(x + 1.2f) - terrain(x - 1.2f)) / 2.4f, a = atanf(sl), ox, oy;
     p->b.x = x; p->b.a = a; p->b.y = terrain(x) + d->r[0] - d->wy + .25f + fabsf(sl) * .3f; p->b.vx = p->b.vy = p->b.w = 0;
     p->b.im = 1 / d->mass; { float L = d->wx[1] - d->wx[0] + .8f; p->b.ii = 1 / (d->mass * (L * L + 1) / 12 * 1.15f); }
-    for (i = 0; i < 2; i++) { rot(a, d->wx[i], d->wy, &ox, &oy); p->w[i].x = x + ox; p->w[i].y = p->b.y + oy; p->w[i].a = 0; p->w[i].vx = p->w[i].vy = p->w[i].w = 0; p->w[i].im = 1 / d->wm; p->w[i].ii = 1 / (d->wm * d->r[i] * d->r[i] * .75f); p->susp[i] = 0; }
+    for (i = 0; i < 2; i++) { rot(a, d->wx[i], WY(d, i), &ox, &oy); p->w[i].x = x + ox; p->w[i].y = p->b.y + oy; p->w[i].a = 0; p->w[i].vx = p->w[i].vy = p->w[i].w = 0; p->w[i].im = 1 / d->wm; p->w[i].ii = 1 / (d->wm * d->r[i] * d->r[i] * .75f); p->susp[i] = 0; }
     p->dead = 0; p->deadt = p->stuckt = 0; p->headoff = p->headv = p->headoy = p->headvy = 0; p->airt = p->tipt = 0; p->rot = 0; p->lasta = a; p->invul = 1.5f;
 }
 void sim_start(int st, int md, int np) {
@@ -71,7 +76,7 @@ void sim_start(int st, int md, int np) {
 }
 static void say(Player *p, const char *m, int v) { snprintf(p->msg, sizeof p->msg, "%s", m); p->msgt = 1.7f; p->msgv = v; }
 /* ---- contacts ---- */
-typedef struct { Body *b; float rx, ry, nx, ny, pen, mu, jn, jt, bias; int wheel; } Con;
+typedef struct { Body *b; float rx, ry, nx, ny, pen, mu, jn, jt, bias, vt0; int wheel; } Con;
 static void add_circle(Con *c, int *n, Body *b, float lx, float ly, float r, float mu, int wheel) {
     float x = b->x + lx, y = b->y + ly; int i0 = (int)((x - r) / STEP + 40), i1 = (int)((x + r) / STEP + 40), i, best = -1; float bp = -1, bx = 0, by = 0;
     if (i0 < 0) i0 = 0; if (i1 > NH - 2) i1 = NH - 2;
@@ -96,18 +101,19 @@ static void substep(Player *p, float dt) {
     int alive = !p->dead; float gas = alive ? p->gas : 0, brk = alive ? p->brk : 0;
     b->vy -= g * dt; for (i = 0; i < 2; i++) p->w[i].vy -= g * dt;
     ca = cosf(b->a); sa = sinf(b->a);
+    float lean = remainderf(b->a - atanf((terrain(b->x + 1) - terrain(b->x - 1)) * .5f), 2 * PI);
     /* suspension springs along the chassis up axis, motors with reaction on the chassis */
     for (i = 0; i < 2; i++) {
-        Body *w = &p->w[i]; float rx = d->wx[i] * ca - d->wy * sa, ry = d->wx[i] * sa + d->wy * ca, ux = -sa, uy = ca, dx = w->x - b->x - rx, dy = w->y - b->y - ry, s = dx * ux + dy * uy;
+        Body *w = &p->w[i]; float rx = d->wx[i] * ca - WY(d, i) * sa, ry = d->wx[i] * sa + WY(d, i) * ca, ux = -sa, uy = ca, dx = w->x - b->x - rx, dy = w->y - b->y - ry, s = dx * ux + dy * uy;
         float vr = (w->vx - (b->vx - b->w * (w->y - b->y))) * ux + (w->vy - (b->vy + b->w * (w->x - b->x))) * uy, f = -p->k * (s + .10f) - p->c * vr, T, tgt;
-        if (s > .26f) f -= (s - .26f) * p->k * 9; if (s < -.34f) f -= (s + .34f) * p->k * 7;
+        if (s > d->trav) f -= (s - d->trav) * p->k * 9; if (s < -.34f) f -= (s + .34f) * p->k * 7;
         p->susp[i] = s; { float lim = 160 * d->mass; if (f > lim) f = lim; if (f < -lim) f = -lim; }
         imp(w, 0, 0, ux * f, uy * f, dt); imp(b, w->x - b->x, w->y - b->y, -ux * f, -uy * f, dt);
         T = 0; tgt = 0;
-        if (gas > 0 && p->fuel > 0 && !(brk > .1f)) { tgt = -p->topw; T = p->torque * d->drive[i] * gas; }
-        else if (brk > 0 && p->fuel > 0) { if (w->w < -1.5f) { tgt = 0; T = p->torque * .9f * brk; } else { tgt = p->topw * .45f; T = p->torque * d->drive[i] * .8f * brk; } }
-        else { tgt = 0; T = .22f * d->mass; }
-        { float want = (tgt - w->w) / w->ii, mx = T * dt; float fall = gas > 0 && brk <= .1f ? 1 - .75f * fabsf(w->w) / p->topw : 1; if (fall < .1f) fall = .1f; mx *= fall; if (want > mx) want = mx; if (want < -mx) want = -mx; w->w += want * w->ii; b->w -= want * b->ii * .42f * (.35f + .65f * g / 13); }
+        if (gas > 0 && p->fuel > 0 && !(brk > .1f)) { tgt = -p->topw * d->r[0] / d->r[i]; T = p->torque * d->drive[i] * gas; }
+        else if (brk > 0 && p->fuel > 0) { if (w->w < -1.5f) { tgt = 0; T = p->torque * .9f * brk; } else { tgt = p->topw * .45f * d->r[0] / d->r[i]; T = p->torque * d->drive[i] * .8f * brk; } }
+        else { tgt = 0; T = (fabsf(b->vx) < .4f ? 2.2f : .22f) * d->mass; }
+        { float want = (tgt - w->w) / w->ii, mx = T * dt; float fall = gas > 0 && brk <= .1f ? 1 - .75f * fabsf(w->w) * d->r[i] / (p->topw * d->r[0]) : 1; if (fall < .1f) fall = .1f; mx *= fall; if (p->ground[i] > 0 && p->ground[!i] <= 0) { float q = (i ? -lean - .3f * b->w : lean + .3f * b->w) - .15f; if (q > 0) mx *= q > .3f ? 0 : 1 - q / .3f; } if (want > mx) want = mx; if (want < -mx) want = -mx; w->w += want * w->ii; b->w -= want * b->ii * .42f * (.35f + .65f * g / 13); }
     }
     /* in the air the pedals tilt the car */
     if (alive && p->ground[0] <= 0 && p->ground[1] <= 0) { float t = (gas - brk) * 7.2f * (p->chassis_ground ? .5f : 1) * (d->mass > 1.5f ? .8f : 1); if (t * b->w < 0 || fabsf(b->w) < 5.2f) b->w += t * dt; }
@@ -117,19 +123,20 @@ static void substep(Player *p, float dt) {
         float hx, hy, tx; rot(b->a, d->headx, d->heady + .12f, &hx, &hy); tx = terrain(b->x + hx);
         if (b->y + hy - .2f < tx && p->invul <= 0) { float cx = b->vx - b->w * hy, cy = b->vy + b->w * hx; if (cosf(b->a) < .55f || cx * cx + cy * cy > 9) { p->dead = DEAD_HEAD; p->deadt = 0; snd_play(SFX_CRASH, 1, 0); snd_play(SFX_OUCH, .8f, 0); for (i = 0; i < 14; i++) part_add(b->x + hx, tx + .2f, (rnd() - .5f) * 7, rnd() * 6, .8f, .16f, i & 1 ? RGB(255,220,90) : RGB(255,255,255), 1); } }
     }
-    for (i = 0; i < nc; i++) { float b0 = (con[i].pen - .012f) * (.18f / dt); con[i].bias = b0 > 0 ? (b0 > 4 ? 4 : b0) : 0; }
+    for (i = 0; i < nc; i++) { float b0 = (con[i].pen - .012f) * (.18f / dt); con[i].bias = b0 > 0 ? (b0 > 4 ? 4 : b0) : 0; { Con *q = &con[i]; q->vt0 = -(q->b->vx - q->b->w * q->ry) * q->ny + (q->b->vy + q->b->w * q->rx) * q->nx; } }
     for (it = 0; it < 7; it++) {
         for (i = 0; i < 2; i++) {      /* keep wheels on their axis */
-            Body *w = &p->w[i]; float rx = w->x - b->x, ry = w->y - b->y, mx = d->wx[i] * ca - d->wy * sa, my = d->wx[i] * sa + d->wy * ca, tx = ca, ty = sa, err = (rx - mx) * tx + (ry - my) * ty;
+            Body *w = &p->w[i]; float rx = w->x - b->x, ry = w->y - b->y, mx = d->wx[i] * ca - WY(d, i) * sa, my = d->wx[i] * sa + WY(d, i) * ca, tx = ca, ty = sa, err = (rx - mx) * tx + (ry - my) * ty;
             float v = (w->vx - b->vx + b->w * ry) * tx + (w->vy - b->vy - b->w * rx) * ty, rn = rx * ty - ry * tx, k = w->im + b->im + rn * rn * b->ii, j = -(v + err * .2f / dt) / k;
             w->vx += tx * j * w->im; w->vy += ty * j * w->im; imp(b, rx, ry, -tx * j, -ty * j, 1);
         }
         for (i = 0; i < nc; i++) {
             Con *c = &con[i]; Body *q = c->b; float vx = q->vx - q->w * c->ry, vy = q->vy + q->w * c->rx, vn = vx * c->nx + vy * c->ny, rn = c->rx * c->ny - c->ry * c->nx, k = q->im + rn * rn * q->ii, j = -(vn - c->bias) / k, o = c->jn, tx = -c->ny, ty = c->nx, vt, rt, m;
             c->jn = o + j > 0 ? o + j : 0; j = c->jn - o; imp(q, c->rx, c->ry, c->nx * j, c->ny * j, 1);
-            vt = (q->vx - q->w * c->ry) * tx + (q->vy + q->w * c->rx) * ty; rt = c->rx * ty - c->ry * tx; k = q->im + rt * rt * q->ii; j = -vt / k; o = c->jt; m = c->mu * c->jn; o += j; if (o > m) o = m; if (o < -m) o = -m; j = o - c->jt; c->jt = o; imp(q, c->rx, c->ry, tx * j, ty * j, 1);
+            vt = (q->vx - q->w * c->ry) * tx + (q->vy + q->w * c->rx) * ty; rt = c->rx * ty - c->ry * tx; k = q->im + rt * rt * q->ii; j = -vt / k; o = c->jt; m = c->mu * c->jn * (c->wheel < 2 && fabsf(c->vt0) > 1.5f ? S->kin : 1); o += j; if (o > m) o = m; if (o < -m) o = -m; j = o - c->jt; c->jt = o; imp(q, c->rx, c->ry, tx * j, ty * j, 1);
         }
     }
+    for (i = 0; i < nc; i++) if (con[i].wheel < 2 && con[i].jn > 0) { Body *w = con[i].b; float tx = -con[i].ny, ty = con[i].nx, v = w->vx * tx + w->vy * ty, j = con[i].jn * (S->roll + S->visc * fabsf(v)), m = fabsf(v) / w->im; if (j > m) j = m; if (v > 0) j = -j; w->vx += tx * j * w->im; w->vy += ty * j * w->im; }
     p->ground[0] -= dt; p->ground[1] -= dt;
     for (i = 0; i < nc; i++) if (con[i].wheel < 2 && con[i].jn > 0) {
         p->ground[con[i].wheel] = .06f;
@@ -137,7 +144,7 @@ static void substep(Player *p, float dt) {
         { Body *w = &p->w[con[i].wheel]; float slip = fabsf(w->vx * con[i].ny - w->vy * con[i].nx + w->w * d->r[con[i].wheel]);
           if (slip > 2.5f && rnd() < .06f) part_add(w->x + con[i].rx, w->y + con[i].ry + .05f, -w->vx * .1f + w->w * .08f + (rnd() - .5f), .6f + rnd() * 1.6f, .7f, .18f + rnd() * .16f, stages[stage].top2, 0); }
     }
-    for (i = 0; i < 3; i++) { Body *q = i ? &p->w[i - 1] : b; float m = 45; if (q->vx > m) q->vx = m; if (q->vx < -m) q->vx = -m; if (q->vy > m) q->vy = m; if (q->vy < -m) q->vy = -m; q->x += q->vx * dt; q->y += q->vy * dt; q->a += q->w * dt; }
+    for (i = 0; i < 3; i++) { Body *q = i ? &p->w[i - 1] : b; float m = 45; if (q->vx > m) q->vx = m; if (q->vx < -m) q->vx = -m; if (q->vy > m) q->vy = m; if (q->vy < -m) q->vy = -m; q->x += q->vx * dt; q->y += q->vy * dt; q->a += q->w * dt; if (q->x < -15) { q->x = -15; if (q->vx < 0) q->vx = 0; } if (q->x > (NH - 60) * STEP) { q->x = (NH - 60) * STEP; if (q->vx > 0) q->vx = 0; } }
     b->w *= 1 - .25f * dt; b->vx *= 1 - .012f * dt;
     if (b->w > 9) b->w = 9; if (b->w < -9) b->w = -9;
 }
@@ -154,8 +161,9 @@ static void tick_player(Player *p, int idx) {
       p->headv += lx - p->headoff * 120 * dt - p->headv * 9 * dt; p->headoff += p->headv * dt; p->headvy += ly - p->headoy * 190 * dt - p->headvy * 11 * dt; p->headoy += p->headvy * dt;
       if (p->headoff > .3f) p->headoff = .3f; if (p->headoff < -.3f) p->headoff = -.3f; if (p->headoy > .12f) p->headoy = .12f; if (p->headoy < -.14f) p->headoy = -.14f; }
     if (p->msgt > 0) p->msgt -= dt;
-    { float r = fabsf(p->w[0].w) / p->topw; if (r > 1) r = 1; p->rpm += ((p->dead ? 0 : r) - p->rpm) * .15f; }
-    snd_engine(idx, .08f + p->rpm * .9f, p->gas, p->dead || p->fuel <= 0 ? 0 : (nplayers > 1 ? .55f : .75f) * (.55f + .45f * p->gas), d->engine);
+    { float r = fabsf(p->w[0].w) / p->topw, q; if (r > 1) r = 1; q = r * 4; if (d->engine == ENG_TRACTOR) q = r * 2; k = (int)q; if (k != p->gear) { if (q > p->gear + 1.04f) p->gear++; else if (q < p->gear - .12f) p->gear--; } if (p->gear > 3) p->gear = 3; if (p->gear < 0) p->gear = 0; q = q - p->gear; q = p->gear ? .42f + .55f * q : .06f + .9f * q; if (q > 1) q = 1; if (q < .04f) q = .04f; if (p->ground[0] <= 0 && p->gas > 0 && !p->dead) q = q < .85f ? .85f : q; p->rpm += ((p->dead || p->fuel <= 0 ? 0 : q) - p->rpm) * .16f; }
+    { float sl = p->ground[0] > 0 ? fabsf(p->b.vx * cosf(p->b.a) + p->b.vy * sinf(p->b.a) + p->w[0].w * d->r[0]) : 0; snd_skid(idx, sl > 2.5f && !p->dead ? (sl - 2.5f) * .05f > .55f ? .55f : (sl - 2.5f) * .05f : 0); if (!idx) { float sp = sqrtf(p->b.vx * p->b.vx + p->b.vy * p->b.vy); snd_wind(sp > 8 ? (sp - 8) * .022f : 0); } snd_pan(idx, nplayers > 1 ? (idx ? -.35f : .35f) : 0); }
+    snd_engine(idx, p->rpm, p->gas, p->dead || p->fuel <= 0 ? 0 : (nplayers > 1 ? .55f : .75f) * (.55f + .45f * p->gas), d->engine);
     if (p->b.x > p->maxd) p->maxd = p->b.x; p->dist = p->maxd < 0 ? 0 : p->maxd;
     /* tricks */
     if (!p->dead) {
@@ -164,7 +172,7 @@ static void tick_player(Player *p, int idx) {
         else {
             if (p->airt > .3f) {
                 int f = (int)((fabsf(p->rot) + 1.1f) / (2 * PI)), v = 0; char m[96];
-                if (f > 0) { v = f * 1000; snprintf(m, sizeof m, f > 1 ? "%s ×%d" : "%s", p->rot > 0 ? "گلبة لي ورة!" : "گلبة لي گدام!", f); p->flips += f; }
+                if (f > 0) { v = f * 1000; snprintf(m, sizeof m, f > 1 ? "%s ×%d" : "%s", p->rot > 0 ? "گلبة ليورا!" : "گلبة لگدام!", f); p->flips += f; }
                 else if (p->airt > 1.0f) { v = (int)(p->airt * 4) * 50; snprintf(m, sizeof m, p->airt > 2 ? "طرت يا بطل!" : "حلوة الطيرة!"); }
                 if (v) { say(p, m, v); p->bonus += v; snd_play(SFX_TRICK, .7f, 0); }
             }
