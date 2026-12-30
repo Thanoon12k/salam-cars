@@ -2,8 +2,8 @@
 #include "city.h"
 const VDef vdef[NVD] = {
     /* name, body, rear and front wheel models with their radii, axles, wheel radius, half track, mass, centre of mass, size, torque, top speed, grip, front drive, engine, kind, seat, paint, spring sag at rest, damping */
-    {"سيارة سلام", "salam", "w_steel", "w_steel", .29f, .29f, -1.12f, 1.14f, .29f, .67f, 1020, .50f, 3.83f, 1.70f, 1.51f, 205, 44, 1.02f, 1, ENG_SALOON, 0, {-.2f, .41f, .37f, .9f}, 0xFF10545C, .095f, 1.05f, .04f},
-    {"سيارة أحمد", "ahmad", "w_alloy", "w_alloy", .33f, .33f, -1.38f, 1.36f, .315f, .72f, 1320, .52f, 4.69f, 1.80f, 1.58f, 250, 48, 1.02f, 0, ENG_CAR, 0, {-.24f, .42f, .38f, .92f}, 0xFF98501A, .130f, .85f, .04f},
+    {"سيارة سلام", "salam", "w_steel", "w_steel", .29f, .29f, -1.12f, 1.14f, .29f, .67f, 1020, .50f, 3.83f, 1.70f, 1.51f, 205, 44, 1.02f, 1, ENG_CAR, 0, {-.2f, .41f, .37f, .9f}, 0xFF10545C, .095f, 1.05f, .04f},
+    {"سيارة أحمد", "ahmad", "w_alloy", "w_alloy", .33f, .33f, -1.38f, 1.36f, .315f, .72f, 1320, .52f, 4.69f, 1.80f, 1.58f, 250, 48, 1.02f, 0, ENG_SALOON, 0, {-.24f, .42f, .38f, .92f}, 0xFF98501A, .130f, .85f, .04f},
     {"ونيت المطعم", "wanit", "w_steel", "w_steel", .29f, .29f, -1.50f, 1.52f, .36f, .74f, 1480, .62f, 5.16f, 1.84f, 1.78f, 270, 40, .96f, 0, ENG_PICKUP, 0, {-.04f, .65f, .40f, .95f}, 0xFFC9C5B6, .080f, 1.00f},
     {"صالون", "sedan", "w_alloy", "w_alloy", .33f, .33f, -1.36f, 1.42f, .325f, .80f, 1390, .52f, 4.70f, 1.84f, 1.50f, 260, 52, 1.05f, 1, ENG_CAR, 0, {-.2f, .39f, .38f, .92f}, 0xFFC9C7BF, .110f, 1.00f, .04f},
     {"جبلي", "suv", "w_alloy", "w_alloy", .33f, .33f, -1.40f, 1.42f, .40f, .84f, 1980, .72f, 4.86f, 1.96f, 1.97f, 400, 46, 1.00f, .5f, ENG_V8, 0, {-.17f, .71f, .40f, .95f}, 0xFFC9C7BF, .140f, .95f},

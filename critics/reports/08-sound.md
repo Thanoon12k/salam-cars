@@ -1,66 +1,51 @@
-# 08 Sound, round 1
+# 08 الصوت، الجولة الخامسة
 
-**This is measurement, not listening.** I rendered every effect, engine and track loop from the frozen `common/snd.c`, and ran `hills/sim.c` with its AI at full throttle for 60 s in four car pairs.
+**انتباه: ماكو أحد سمع اللعبتين، ولا أني.** كل الجوه قياس: شغّلت اللعبتين كاملتين بلا صورة، وسجلت الصوت، وقسته.
+النسخة: `snap5`. القياس: 200 ثانية سياقة بالمدينة، و4 سيارات بلعبة التلول.
 
-A tested patch for defects 1 to 9 is at `/tmp/claude-0/s/815335916042/scratchpad/c08/fix.diff` (scratch: copy it to keep it). "After" values come from it.
-
-| Condition | Result |
+| الشرط | النتيجة |
 |---|---|
-| Music original | **Fail**: one phrase is a known tune |
-| No noise, click or cut | **Fail** |
-| Engine follows revs, differs per car | Revs pass, **per car fails** |
-| Music does not cover effects | Pass, except the menu click |
+| الموسيقى أصلية | تحقق بالقياس. أطول تشابه ويه اللحن القديم 4 نوتات، چان 8 |
+| ماكو تشويش ولا طگة ولا مگطوع | تحقق. أعلى صوت 0.90، والحد يشتغل بأقل من 5 عينات بالمليون |
+| المكينة تتبع الدورات وتختلف حسب السيارة | **ما تحقق**: العيوب 1 و2 و4 |
+| الموسيقى ما تغطي | تحقق. المكينة فوگ الموسيقى 4 إلى 9 dB بالتلول، وتحتها 1 dB بالمدينة، والسلف واضح بكل السيارات |
 
-## Defects, worst first
+## عيوب الجولة الأولى
 
-1. **Three of six cars have the same engine.** Salam's car, Ahmad's car and the buggy all use kind 0: sample difference is 0. The pickup and bus share kind 2, which is the car's waveform lowered (harmonics 1 to 6 within 1 dB). Lines 138-141. *Change:* use the model below, one table row per car. The patch adds the model, not the six rows.
-2. **Engines vanish on small speakers.** 87-100% of car and diesel energy is under 150 Hz. Through a 200 Hz high-pass, idle is -52 LUFS against music at -26 to -30. *After:* car idle -43; full throttle -24 becomes -21.
-3. **Track 3 "طريق الجبل" contains a known tune.** Lines 79-80, bars 1-2 and 7-8, play 4 7 9 7 4 2 4 2 (semitones), eight notes in a row (one repeat ignored) of [Camptown Races](https://www.carvedculture.com/en-no/blogs/articles/stephen-foster-camptown-races-kalimba-tab). *Change:* bar 1 to `0,R,4,R,7,R,9,R,5,R,7,R,R,4,5,R`; bar 7 to `0,R,2,R,4,R,5,R,9,R,7,R,5,R,2,R`. The match drops to five notes.
-4. **Siren freezes after about 8 minutes of play.** Line 146: past 512 a float cannot add 1/48000. The siren sticks at 506 Hz; the skid tone drifts from 608 to 1216 Hz, then disappears. *Change:* `siren_t += .55f / SR; siren_t -= (int)siren_t;` and use `fsin(siren_t)`; give the skid its own phase.
-5. **Crash clips.** Line 28 plus the ouch: 2.25 before the limiter, 40 samples flat; two in one tick reach 4.2, 14 ms flat in total. Lines 125 and 150. *Change:* replace `soft` with a peak limiter at 0.9 (instant attack, 140 ms release). *After:* 0.90, no flat run.
-6. **Oud is out of tune.** Line 94 truncates the string length: +5 cents low, +31 cents at the top note, against an exact bass. *Change:* add an allpass fractional delay. *After:* within 0.2 cents.
-7. **Clicks in the music.**
-   - Kick starts at a random phase (line 106): steps up to 0.21 of full scale. *Change:* `dumT = dumP = 0`.
-   - Bass jumps on each beat (line 110). *Change:* 4 ms attack.
-   - Five strings are too few: track 1 cuts 46 ringing notes per loop. *Change:* 8 strings.
-8. **Skid is a test tone.** Line 144: a fixed 832 Hz sine holds 52% of the energy. *Change:* wander the pitch with filtered noise and cut the hiss from .35 to .10.
-9. **Smaller faults.**
-   - `SFX_HORN2` and `SFX_WARN` (lines 36, 43) end at full level: add a 20 ms release.
-   - The trike has DC of 0.04.
-   - Volume changes jump: smooth them.
-   - Denormals make silence cost 35 ms per second of audio. Snap values below 1e-5 to 0. *After:* 1.8 ms.
-10. **Menu click is weak.** Line 30: median 6 dB over music in its best band, sometimes -2. Raise `.3f` to `.5f` (not in the patch).
+كلها تصلحت: 11 مكينة مختلفة، السايرن ثابت بعد 15 دقيقة (361 إلى 1030 Hz)، الدگة ما تتشوه (أطول تسطيح عينتين)، العود مضبوط (0.01 سنت)، ونهايات المؤثرات ناعمة. وصلات اللوب مثل أي دگة عادية.
 
-**Passed:** loop seams match ordinary beats, driving peaks at 0.73, at most 9 of 14 voices were used. Every other effect clears music plus engine by 18 dB (median).
+## العيوب الباقية، من الأهم
 
-**CPU on a 2.3 GHz Xeon:** 4.9 ms per second for music plus two engines, 21 ms worst case. Not measured on a PS3.
+1. **المكينة تموت بصوت سيارة ثانية.** `snd.c:72` و`city/main.c:22,24` و`hills/main.c:47`: الإطفاء يبعث نوع 0. من ينزل اللاعب من الكهربائية تكح 5 مرات مثل البانزين. الفرق عن صوتها 29.6 dB، والماطور والونيت 10.
+   *التعديل:* `if (vol > 0) eg[s].kind = k;`
+2. **سيارة سلام تصيح على آخر دوراتها.** `hills/sim.c:166`: فوگ 0.9 من الدورات بـ62% من الوقت، ونغمة ثابتة لحد 5.2 ثانية.
+   *التعديل:* گير رابع أطول `.44f + .34f * q`، وبالهوا `.90f`. الوقت الثابت نزل من 35% إلى 11%.
+3. **المدينة تعيد لحن واحد طول اللعب.** `city/main.c:56,68`: ثمن بارات، 15 ثانية، والدورة الكاملة دقيقة. ثلاث ألحان ما تنسمع بالمدينة أبد.
+   *التعديل:* `snd_music_list(mask)`: أربع ألحان بالنهار واثنين بالليل، والتبديل بآخر الدورة.
+4. **مكينة سلام ومكينة أحمد مگلوبات بالمدينة.** `city/cars.c:5-6` عكس `hills/sim.c:5-6`. *التعديل:* سلام `ENG_CAR` وأحمد `ENG_SALOON`.
+5. **الهورن من الجهة الغلط.** `hills/main.c:97`: مكينة اللاعب الأول يمين وهورنه يسار. وباللاعب الواحد يطلع يسار هم. *التعديل:* `nplayers > 1 ? (i ? -.4f : .4f) : 0`.
+6. **الاستراحة تطفي المكاين بكحة، وصوت المدينة يبقى** على -32 dB، ويبقى بالقائمة هم. *التعديل:* `quiet()` تبعث مستوى -1 وتسكّت المدينة.
+7. **الستوتة والتركتر ينطفون بضربة لو ضربتين.** *التعديل:* الإطفاء 0.9 ثانية بدل 0.55، والتفويت أقل.
 
-## Engine model and new kinds
+## الباچ
 
-`fire` has 24 slots per 720 degrees. Each digit fires a decaying pulse into two fixed resonators. Full throttle measures -14.5 to -19 LUFS.
+- `/tmp/claude-0/s/815335916042/scratchpad/r3/08/fix.patch` على `snap5`
+- `/tmp/claude-0/s/815335916042/scratchpad/r3/08/fix_head.patch` على `144433d`
 
-| Kind | fire | rpm | decay | f1 / q1 | f2 / q2 | a2 | noise | level |
-|---|---|---|---|---|---|---|---|---|
-| 3 motorbike | `9........8..............` | 1200-10500 | .975 | 330 / .35 | 1700 / .35 | 1.2 | .5 | .96 |
-| 4 tractor | `9.......7.......8.......` | 450-2300 | .975 | 95 / .40 | 520 / .45 | 1.1 | 1.2 | 1.82 |
-| 6 big V8 | `9..6..9..9..6..9..6..6..` | 600-5800 | .988 | 105 / .35 | 380 / .40 | .9 | .4 | .91 |
-| 7 sports | `9...8...9...8...9...8...` | 1000-9500 | .960 | 480 / .40 | 2300 / .40 | 1.3 | .35 | .58 |
+ينبني بلا تحذير، وجربته باللعبتين: لاعب ولاعبين، استراحة، نزول من السيارة، و11 دقيقة تبديل ألحان. ما تجرب على PS3.
+الحمل على المعالج نفسه: 12 ملي ثانية لكل ثانية صوت بالمدينة، و20 بأسوأ حالة (قياس كومبيوتر).
 
-Kind 5, electric: no pulses. Whine at 90 + 2100 x rpm Hz, partials .35 and .2, level .21, plus tyre noise by speed.
+## تفاصيل تحسّن
 
-## City ambience (prototype: `c08/amb.c`, 6.7 ms per second)
+1. الحمل ينزل من يتبدل الگير، ويصعد بالرجوع (موجود بالباچ).
+2. مكانات السيارات القريبة تتبدل 8 إلى 13 مرة بالدقيقة. الطگة أضعف من أصوات المكس، والباچ ينعّم الجهة.
+3. من يرجع اللاعب بعد الدگة، خلي السلف يشتغل: `snd_engine_start(idx)`.
+4. سيارة المرور ما عدها سايرن: `snd_siren` ما ينطلب أبد.
 
-- **Traffic hum:** noise low-passed at 220 Hz plus a 95 Hz resonance, swelling every 4-9 s. Play at -30 LUFS.
-- **Birds:** 3-7 chirps of 45-90 ms, 2.8-4.6 kHz, falling 24%, 2-6 s apart, random pan. -36 LUFS.
-- **Market:** six buzz voices, 105-225 Hz. Two drifting vowels (330-780 and 900-2000 Hz), 3-5.5 syllables per second, no consonants, so no words. -35 LUFS.
+## ما انفحص
 
-## Details to add
+- لحنين الحجاز (0 و4) يحتاجون أذن موسيقي. هذا مو سبب الرفض.
 
-1. The city needs per-engine pan and 8 slots; `snd_engine` has 4 and no pan.
-2. `hills` never calls `snd_wind` or `snd_skid`; connect speed and wheel slip.
-3. Revs stay above .9 for 64-86% of driving, a drone. Add four gears.
-4. Add an engine start and a stall when fuel ends.
-
-**Not checked:** tracks 0 and 4 (hijaz) against Iraqi songs such as "فوگ النخل"; I found no notation. A musician must hear them.
+الرفض بسبب العيوب 1 إلى 5. إذا اندمج الباچ مثل ما هو، ما يبقى عندي سبب للرفض.
 
 القرار: مرفوض

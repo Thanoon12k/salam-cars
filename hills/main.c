@@ -44,7 +44,7 @@ static void cam(void) {
     int i; for (i = 0; i < nplayers; i++) { Player *p = &P[i]; float sp = sqrtf(p->b.vx * p->b.vx + p->b.vy * p->b.vy), tz = 62 - sp * .9f, tx = p->b.x + 3.2f + p->b.vx * .22f, ty = p->b.y + .5f; if (tz < 40) tz = 40; if (nplayers > 1) tz *= .84f; p->camx += (tx - p->camx) * .12f; p->camy += (ty - p->camy) * .1f; p->camz += (tz - p->camz) * .03f; }
 }
 static int upcost(int car, int u) { int l = upg[car][u]; return (int)(900 * (1 + .45f * car) * (l + 1) * (1 + l * .55f)) / 100 * 100; }
-static void quiet(void) { snd_engine(0, 0, 0, 0, 0); snd_engine(1, 0, 0, 0, 0); snd_skid(0, 0); snd_skid(1, 0); snd_wind(0); pads[0].rumble = pads[1].rumble = 0; }
+static void quiet(void) { snd_engine(0, 0, 0, -1, 0); snd_engine(1, 0, 0, -1, 0); snd_skid(0, 0); snd_skid(1, 0); snd_wind(0); pads[0].rumble = pads[1].rumble = 0; }
 static void finish(void) {
     int i; earned[0] = earned[1] = 0; newbest = 0;
     for (i = 0; i < nplayers; i++) { int d = (int)P[i].dist; earned[i] = P[i].coins + P[i].bonus + d; money += earned[i]; total_flips += P[i].flips; if (mode != MODE_RACE) { if (d > best[stage]) { best[stage] = d; newbest = 1; } } else if (P[i].finished && rlen == 1) { int t = (int)(P[i].finish * 100); if (!bestrace[stage] || t < bestrace[stage]) { bestrace[stage] = t; newbest = 1; } } }
@@ -94,7 +94,7 @@ void game_tick(void) {
     case S_CAR: tick_car(); break;
     case S_PLAY: { int i;
         if (anyp() & BIT(B_START)) { quiet(); snd_play(SFX_CLICK, .8f, 0); go(S_PAUSE); break; }
-        drive(); for (i = 0; i < nplayers; i++) if (pads[i].pressed & BIT(B_TR)) snd_play(P[i].who ? SFX_HORN2 : SFX_HORN, .8f, i ? .4f : -.4f);
+        drive(); for (i = 0; i < nplayers; i++) if (pads[i].pressed & BIT(B_TR)) snd_play(P[i].who ? SFX_HORN2 : SFX_HORN, .8f, nplayers > 1 ? (i ? -.4f : .4f) : 0);
         sim_tick(); cam();
         for (i = 0; i < nplayers; i++) { float r = P[i].dead && P[i].deadt < .35f ? 1 : 0; if (P[i].ground[0] > 0 && P[i].airt == 0 && fabsf(P[i].headvy) > 1.2f) r = mx(r, .4f); pads[i].rumble = r; }
         if (nplayers > 1 && !split) { float gap = fabsf(P[0].b.x - P[1].b.x); float tg = shared_mix > .5f ? (gap > 13 ? 1 : 0) : (gap > 19 ? 1 : 0); shared_mix = tg; }

@@ -50,7 +50,7 @@ static float sfx(Voice *v, float *done) {
 /* ---- engines ---- */
 #define SLOTS 8
 static volatile struct { float rpm, load, vol, skid, pan; int kind, start; } eg[SLOTS];
-static struct { float rpm, load, vol, skid, ph, ph2, e, l1, b1, l2, b2, st, run, vh; int sl; } es[SLOTS];      /* st: seconds since the key was turned; run: 1 running, down to 0 as it dies */
+static struct { float rpm, load, vol, skid, ph, ph2, e, l1, b1, l2, b2, st, run, vh, pn; int sl; } es[SLOTS];      /* st: seconds since the key was turned; run: 1 running, down to 0 as it dies */
 /* fire: 24 slots per 720 degrees, digit = strength; f = 2 sin(pi fc / SR); q = 1 / Q; dk = pulse decay per sample */
 typedef struct { const char *fire; float idle, red, dk, f1, q1, f2, q2, a2, nz, wh, lv; } Eng;
 #define FC(h) ((h) * 1.309e-4f)
@@ -69,7 +69,7 @@ static const Eng eng[NENG] = {
     {"9.....8.....8.....7.....", 620, 3000, .972f, FC(98), .50f, FC(1100), .60f, 1.2f, 1.5f, 0, 1.55f},  /* minibus diesel */
 };
 static volatile float siren_v, wind_v; static float siren_s, wind_s, siren_ph, siren_t, skid_ph, skid_n, sv, mv, lim = .9f, wlp, wlp2;
-void snd_engine(int s, float rpm, float load, float vol, int k) { eg[s].rpm = rpm; eg[s].load = load; eg[s].vol = vol; eg[s].kind = k; }
+void snd_engine(int s, float rpm, float load, float vol, int k) { eg[s].rpm = rpm; eg[s].load = load; eg[s].vol = vol; if (vol > 0) eg[s].kind = k; }      /* a dying engine keeps its own voice */
 void snd_engine_start(int s) { eg[s].start = 1; }
 #define CRANK .52f
 void snd_pan(int s, float p) { eg[s].pan = p; }
@@ -81,7 +81,7 @@ void snd_wind(float v) { wind_v = v; }
 typedef struct { float buf[1024]; int len, pos; float amp, c, x1, y1; } Str;
 static Str str_[8]; static int nstr;
 static float dumT = 9, takT = 9, dumP, takLp, bassPh, bassF, bassA, bassE, padPh[3], padF[3], padA, clapT = 9;
-static volatile int want_track = -1; static int cur_track = -1, step; static float stept, fade = 0;
+static volatile int want_track = -1, list_m; static volatile unsigned mus_n; static unsigned mus_seen; static int cur_track = -1, list_t = -1, step; static float stept, fade = 0;
 typedef struct { int bpm; const char *drum; int nb; const signed char *mel; const signed char *bass; int root; } Track;
 /* semitone offsets from the root, -1 = rest ('hold'); all melodies written for this project */
 #define R -1
@@ -110,7 +110,8 @@ static const signed char b4[] = {0,0,0,5, 5,-2,0,0};
 static const Track tr[TRACKS] = {
     {92, "D.t.t.k.D.k.T.k.", 8, m0, b0, 50}, {128, "D..tD.t.D.tkT.tk", 8, m1, b1, 50}, {78, "D...t..kD...T...", 8, m2, b2, 48},
     {112, "D.k.T.k.D.DkT.kk", 8, m3, b3, 52}, {104, "DkT.tkD.D.tkT.ct", 8, m4, b4, 50}};
-void snd_music(int t) { want_track = t; }
+void snd_music(int t) { list_m = 0; want_track = t; __sync_synchronize(); mus_n++; }
+void snd_music_list(int mask) { list_m = mask; }
 static float mtof(float m) { return 440.f * powf(2, (m - 69) / 12.f); }
 static void pluck(float f, float amp) {
     Str *s = &str_[nstr]; int i; float l = 0, P = SR / f, d, m = 0, e = 0; nstr = (nstr + 1) % 8; s->len = (int)(P + .2f); if (s->len > 1023) s->len = 1023; d = P + .5f - s->len; s->c = (1 - d) / (1 + d); s->x1 = s->y1 = 0; s->pos = 0; s->amp = amp;
@@ -120,10 +121,12 @@ static void pluck(float f, float amp) {
 }
 static float music(float *r) {
     float o = 0, d, sp; int i; const Track *T;
-    if (want_track != cur_track) { fade -= 1 / (SR * .35f); if (fade <= 0) { cur_track = want_track; step = 0; stept = 0; fade = 0; bassA = padA = 0; for (i = 0; i < 8; i++) str_[i].amp = 0; } }
+    if (mus_seen != mus_n) { mus_seen = mus_n; __sync_synchronize(); list_t = want_track; }
+    if (list_t != cur_track) { fade -= 1 / (SR * .35f); if (fade <= 0) { cur_track = list_t; step = 0; stept = 0; fade = 0; bassA = padA = 0; for (i = 0; i < 8; i++) str_[i].amp = 0; } }
     else if (fade < 1) fade += 1 / (SR * .5f);
     if (cur_track < 0) { *r = 0; return 0; }
     T = &tr[cur_track]; stept -= 1 / SR;
+    if (stept <= 0 && list_m && step >= 64 * T->nb) { for (i = 1; i <= TRACKS; i++) if (list_m >> (list_t + i) % TRACKS & 1) { list_t = (list_t + i) % TRACKS; break; } cur_track = list_t; T = &tr[cur_track]; step = 0; stept = 1.6f; }      /* a breath, then the next tune */
     if (stept <= 0) {
         int st = step % 16, bar = (step / 16) % T->nb, rep = (step / (16 * T->nb)) & 3; char c = T->drum[st]; int n = T->mel[bar * 16 + st];
         float sw = (cur_track == 4 || cur_track == 1) ? .06f : 0; stept += 60.f / T->bpm / 4 * (st & 1 ? 1 - sw : 1 + sw);
@@ -142,7 +145,8 @@ static float music(float *r) {
     if (takT < .09f) { float n = noise(); d += (n * .5f + fsin(fmodf(takT * 1900, 1)) * .4f) * ex(takT, .09f) * takLp * .55f; }
     if (clapT < .12f) d += noise() * ex(clapT, .12f) * .3f;
     bassA *= .99993f; bassE += (bassA - bassE) * .005f; bassPh += bassF / SR; bassPh -= (int)bassPh; d += (fsin(bassPh) + .25f * fsin(fmodf(bassPh * 2, 1))) * bassE * .3f;
-    if (cur_track == 2 || cur_track == 3) { padA += (.05f - padA) * .00003f; for (i = 0; i < 3; i++) { padPh[i] += padF[i] * (1 + i * .0015f) / SR; padPh[i] -= (int)padPh[i]; d += (padPh[i] * 2 - 1) * padA * .5f; } }
+    padA += ((step > 0 && (cur_track == 2 || cur_track == 3) ? .05f : 0) - padA) * .00003f; if (padA < 1e-5f && step == 0) padA = 0;
+    if (padA > 0) { for (i = 0; i < 3; i++) { padPh[i] += padF[i] * (1 + i * .0015f) / SR; padPh[i] -= (int)padPh[i]; d += (padPh[i] * 2 - 1) * padA * .5f; } }
     *r = (*r + d) * fade * .42f; return (sp + d) * fade * .42f;
 }
 void snd_init(void) { int i; for (i = 0; i <= 1024; i++) sintab[i] = sinf(i / 1024.f * 6.2831853f); for (i = 0; i < NV; i++) vs[i].id = -1; }
@@ -180,24 +184,24 @@ void snd_mix(float *lr, int n) {
         for (j = 0; j < NV; j++) if (vs[j].id >= 0) { float dn = 0, s = sfx(&vs[j], &dn) * vs[j].vol, p = vs[j].pan; L += s * (p > 0 ? 1 - p * .8f : 1); Rr += s * (p < 0 ? 1 + p * .8f : 1); if (dn) vs[j].id = -1; }
         for (j = 0; j < SLOTS; j++) {
             float k = .0006f, s; es[j].rpm += (eg[j].rpm - es[j].rpm) * k; es[j].load += (eg[j].load - es[j].load) * k; if (eg[j].start) { eg[j].start = 0; es[j].st = .0001f; } if (es[j].st > 0) { es[j].st += 1 / SR; if (es[j].st > 1.4f) es[j].st = 0; }
-            if (eg[j].vol > 0) { es[j].run = 1; es[j].vol += (eg[j].vol - es[j].vol) * k * 2; es[j].vh = es[j].vol; } else if (es[j].run > 0) { es[j].run -= 1 / (.55f * SR); if (es[j].run < 0) es[j].run = 0; es[j].vol = es[j].vh * (es[j].run < .5f ? es[j].run * 2 : 1); } else es[j].vol = 0;      /* an engine coughs and dies, it is not cut off */
-            es[j].skid += (eg[j].skid - es[j].skid) * k * 3;
+            if (eg[j].vol > 0) { es[j].run = 1; es[j].vol += (eg[j].vol - es[j].vol) * k * 2; es[j].vh = es[j].vol; } else if (eg[j].vol < 0) { es[j].run = 0; es[j].vol -= es[j].vol * k; } else if (es[j].run > 0) { es[j].run -= 1 / (.9f * SR); if (es[j].run < 0) es[j].run = 0; es[j].vol = es[j].vh * (es[j].run < .4f ? es[j].run * 2.5f : 1); } else es[j].vol = 0;      /* an engine coughs and dies, it is not cut off */
+            es[j].skid += (eg[j].skid - es[j].skid) * k * 3; es[j].pn += (eg[j].pan - es[j].pn) * k * 2;
             if (es[j].vol < 1e-5f) es[j].vol = 0; if (es[j].rpm < 1e-5f) es[j].rpm = 0; if (es[j].load < 1e-5f) es[j].load = 0; if (es[j].skid < 1e-5f) es[j].skid = 0;
             if (es[j].vol > .002f) {
                 const Eng *E = &eng[(unsigned)eg[j].kind < NENG ? eg[j].kind : 0]; float rv = E->idle + (E->red - E->idle) * es[j].rpm, x, y, crank = 0; int sl;
                 if (es[j].st > 0 && E->dk > 0) { if (es[j].st < CRANK) { crank = 1; rv = 230 + 70 * fsin(es[j].ph * 4); } else { float fl = E->idle * (2.1f - 1.25f * (es[j].st - CRANK)); if (fl > rv) rv = fl; } } else if (es[j].run < 1) rv *= .2f + .8f * es[j].run;
                 es[j].ph += rv / (120 * SR); if (es[j].ph >= 1) es[j].ph -= 1; sl = (int)(es[j].ph * 24);
-                if (sl != es[j].sl) { es[j].sl = sl; if (E->fire[sl] != '.' && !(es[j].run < .8f && nz > .1f)) { es[j].e = (E->fire[sl] - '0') * (.111f + .02f * nz) * (crank > 0 ? .3f : 1); } }
+                if (sl != es[j].sl) { es[j].sl = sl; if (E->fire[sl] != '.' && !(es[j].run < .8f && nz > .5f)) { es[j].e = (E->fire[sl] - '0') * (.111f + .02f * nz) * (crank > 0 ? .3f : 1); } }
                 es[j].e *= E->dk; x = es[j].e * (1 + E->nz * nz * (.4f + .6f * es[j].load));
                 es[j].l1 += E->f1 * es[j].b1; es[j].b1 += E->f1 * (x - es[j].l1 - E->q1 * es[j].b1);
                 es[j].l2 += E->f2 * es[j].b2; es[j].b2 += E->f2 * (x - es[j].l2 - E->q2 * es[j].b2);
                 y = es[j].b1 + es[j].b2 * E->a2 * (.45f + .55f * es[j].load);
                 if (E->wh > 0) { es[j].ph2 += (90 + 2100 * es[j].rpm) / SR; es[j].ph2 -= (int)es[j].ph2; y += (fsin(es[j].ph2) + .35f * fsin(es[j].ph2 * 2) + .2f * fsin(es[j].ph2 * 3)) * E->wh; }
-                if (crank > 0) { es[j].ph2 += (300 + rv) / SR; es[j].ph2 -= (int)es[j].ph2; y += (fsin(es[j].ph2) + .6f * fsin(es[j].ph2 * 2) + .3f * fsin(es[j].ph2 * 3) + nz * .25f) * .16f * (es[j].st < .03f ? es[j].st / .03f : 1); }      /* starter motor */
+                if (crank > 0) { es[j].ph2 += (300 + rv) / SR; es[j].ph2 -= (int)es[j].ph2; y += (fsin(es[j].ph2) + .6f * fsin(es[j].ph2 * 2) + .3f * fsin(es[j].ph2 * 3) + nz * .25f) * .16f * (es[j].st < .03f ? es[j].st / .03f : es[j].st > CRANK - .03f ? (CRANK - es[j].st) / .03f : 1); }      /* starter motor */
                 else if (es[j].st > 0 && E->wh > 0) { float t = es[j].st; y += (t < .16f ? fsin(t * 660) : t < .5f ? fsin(105.6f + (t - .16f) * 990) : 0) * ex(t, .5f) * 1.6f; }      /* electric: two soft notes */
                 y *= E->lv; y = y > 1.5f ? 1 : y < -1.5f ? -1 : y - y * y * y * .148148f;
                 s = y * es[j].vol * (.28f + .24f * es[j].load);
-                { float pn = eg[j].pan; L += s * (pn > 0 ? 1 - .7f * pn : 1); Rr += s * (pn < 0 ? 1 + .7f * pn : 1); }
+                { float pn = es[j].pn; L += s * (pn > 0 ? 1 - .7f * pn : 1); Rr += s * (pn < 0 ? 1 + .7f * pn : 1); }
             }
             if (es[j].skid > .01f) { float s2 = (fsin(skid_ph) * (.35f + skid_n * 2) + nz * .10f) * es[j].skid * .22f; L += s2; Rr += s2; }
         }
