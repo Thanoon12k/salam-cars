@@ -7,12 +7,15 @@ The two games, their names, characters, vehicles, maps, text and music are origi
 | [Poly Haven](https://polyhaven.com) | CC0 | ground and wall textures, skies (`tools/fetch.py`) |
 | [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets | CC0 | body shape under our own clothes, faces and animation (`tools/people.py`) |
 | [animaJS](https://github.com/maxliebscher/animaJS), Copyright (c) 2026 maxliebscher | MIT | light animal meshes, recoloured (`tools/animals.py`, `assets/an_*.mdl`) |
+| [hypbr](https://github.com/wrong-nebula/hypbr), Copyright (c) 2026 wrong-nebula | MIT | mud, plaster, brick, tile and sheet-metal surfaces of the city, recoloured |
 | [Lalezar](https://github.com/BornaIz/Lalezar) | SIL OFL 1.1 (`common/font/OFL.txt`) | Arabic lettering |
 | [SDL2](https://www.libsdl.org) | zlib | window, sound and pads on the computer |
 
-## MIT licence text (animaJS)
+## MIT licence text (animaJS, hypbr)
 
-Copyright (c) 2026 maxliebscher
+animaJS: Copyright (c) 2026 maxliebscher
+
+hypbr: Copyright (c) 2026 wrong-nebula
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
