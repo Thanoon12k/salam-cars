@@ -49,8 +49,8 @@ static float sfx(Voice *v, float *done) {
 }
 /* ---- engines ---- */
 #define SLOTS 8
-static volatile struct { float rpm, load, vol, skid, pan; int kind; } eg[SLOTS];
-static struct { float rpm, load, vol, skid, ph, ph2, e, l1, b1, l2, b2; int sl; } es[SLOTS];
+static volatile struct { float rpm, load, vol, skid, pan; int kind, start; } eg[SLOTS];
+static struct { float rpm, load, vol, skid, ph, ph2, e, l1, b1, l2, b2, st, run, vh; int sl; } es[SLOTS];      /* st: seconds since the key was turned; run: 1 running, down to 0 as it dies */
 /* fire: 24 slots per 720 degrees, digit = strength; f = 2 sin(pi fc / SR); q = 1 / Q; dk = pulse decay per sample */
 typedef struct { const char *fire; float idle, red, dk, f1, q1, f2, q2, a2, nz, wh, lv; } Eng;
 #define FC(h) ((h) * 1.309e-4f)
@@ -70,6 +70,8 @@ static const Eng eng[NENG] = {
 };
 static volatile float siren_v, wind_v; static float siren_s, wind_s, siren_ph, siren_t, skid_ph, skid_n, sv, mv, lim = .9f, wlp, wlp2;
 void snd_engine(int s, float rpm, float load, float vol, int k) { eg[s].rpm = rpm; eg[s].load = load; eg[s].vol = vol; eg[s].kind = k; }
+void snd_engine_start(int s) { eg[s].start = 1; }
+#define CRANK .52f
 void snd_pan(int s, float p) { eg[s].pan = p; }
 void snd_skid(int s, float v) { eg[s].skid = v; }
 static volatile float amb_v[3]; void snd_ambience(float traffic, float birds, float market) { amb_v[0] = traffic; amb_v[1] = birds; amb_v[2] = market; }
@@ -177,17 +179,22 @@ void snd_mix(float *lr, int n) {
         skid_n += (nz - skid_n) * .02f; skid_ph += (880 + 900 * skid_n) / SR; skid_ph -= (int)skid_ph; sv += (snd_vol_sfx - sv) * .002f; mv += (snd_vol_music - mv) * .002f;
         for (j = 0; j < NV; j++) if (vs[j].id >= 0) { float dn = 0, s = sfx(&vs[j], &dn) * vs[j].vol, p = vs[j].pan; L += s * (p > 0 ? 1 - p * .8f : 1); Rr += s * (p < 0 ? 1 + p * .8f : 1); if (dn) vs[j].id = -1; }
         for (j = 0; j < SLOTS; j++) {
-            float k = .0006f, s; es[j].rpm += (eg[j].rpm - es[j].rpm) * k; es[j].load += (eg[j].load - es[j].load) * k; es[j].vol += (eg[j].vol - es[j].vol) * k * 2; es[j].skid += (eg[j].skid - es[j].skid) * k * 3;
+            float k = .0006f, s; es[j].rpm += (eg[j].rpm - es[j].rpm) * k; es[j].load += (eg[j].load - es[j].load) * k; if (eg[j].start) { eg[j].start = 0; es[j].st = .0001f; } if (es[j].st > 0) { es[j].st += 1 / SR; if (es[j].st > 1.4f) es[j].st = 0; }
+            if (eg[j].vol > 0) { es[j].run = 1; es[j].vol += (eg[j].vol - es[j].vol) * k * 2; es[j].vh = es[j].vol; } else if (es[j].run > 0) { es[j].run -= 1 / (.55f * SR); if (es[j].run < 0) es[j].run = 0; es[j].vol = es[j].vh * (es[j].run < .5f ? es[j].run * 2 : 1); } else es[j].vol = 0;      /* an engine coughs and dies, it is not cut off */
+            es[j].skid += (eg[j].skid - es[j].skid) * k * 3;
             if (es[j].vol < 1e-5f) es[j].vol = 0; if (es[j].rpm < 1e-5f) es[j].rpm = 0; if (es[j].load < 1e-5f) es[j].load = 0; if (es[j].skid < 1e-5f) es[j].skid = 0;
             if (es[j].vol > .002f) {
-                const Eng *E = &eng[(unsigned)eg[j].kind < NENG ? eg[j].kind : 0]; float rv = E->idle + (E->red - E->idle) * es[j].rpm, x, y; int sl;
+                const Eng *E = &eng[(unsigned)eg[j].kind < NENG ? eg[j].kind : 0]; float rv = E->idle + (E->red - E->idle) * es[j].rpm, x, y, crank = 0; int sl;
+                if (es[j].st > 0 && E->dk > 0) { if (es[j].st < CRANK) { crank = 1; rv = 230 + 70 * fsin(es[j].ph * 4); } else { float fl = E->idle * (2.1f - 1.25f * (es[j].st - CRANK)); if (fl > rv) rv = fl; } } else if (es[j].run < 1) rv *= .2f + .8f * es[j].run;
                 es[j].ph += rv / (120 * SR); if (es[j].ph >= 1) es[j].ph -= 1; sl = (int)(es[j].ph * 24);
-                if (sl != es[j].sl) { es[j].sl = sl; if (E->fire[sl] != '.') { es[j].e = (E->fire[sl] - '0') * (.111f + .02f * nz); } }
+                if (sl != es[j].sl) { es[j].sl = sl; if (E->fire[sl] != '.' && !(es[j].run < .8f && nz > .1f)) { es[j].e = (E->fire[sl] - '0') * (.111f + .02f * nz) * (crank > 0 ? .3f : 1); } }
                 es[j].e *= E->dk; x = es[j].e * (1 + E->nz * nz * (.4f + .6f * es[j].load));
                 es[j].l1 += E->f1 * es[j].b1; es[j].b1 += E->f1 * (x - es[j].l1 - E->q1 * es[j].b1);
                 es[j].l2 += E->f2 * es[j].b2; es[j].b2 += E->f2 * (x - es[j].l2 - E->q2 * es[j].b2);
                 y = es[j].b1 + es[j].b2 * E->a2 * (.45f + .55f * es[j].load);
                 if (E->wh > 0) { es[j].ph2 += (90 + 2100 * es[j].rpm) / SR; es[j].ph2 -= (int)es[j].ph2; y += (fsin(es[j].ph2) + .35f * fsin(es[j].ph2 * 2) + .2f * fsin(es[j].ph2 * 3)) * E->wh; }
+                if (crank > 0) { es[j].ph2 += (300 + rv) / SR; es[j].ph2 -= (int)es[j].ph2; y += (fsin(es[j].ph2) + .6f * fsin(es[j].ph2 * 2) + .3f * fsin(es[j].ph2 * 3) + nz * .25f) * .16f * (es[j].st < .03f ? es[j].st / .03f : 1); }      /* starter motor */
+                else if (es[j].st > 0 && E->wh > 0) { float t = es[j].st; y += (t < .16f ? fsin(t * 660) : t < .5f ? fsin(105.6f + (t - .16f) * 990) : 0) * ex(t, .5f) * 1.6f; }      /* electric: two soft notes */
                 y *= E->lv; y = y > 1.5f ? 1 : y < -1.5f ? -1 : y - y * y * y * .148148f;
                 s = y * es[j].vol * (.28f + .24f * es[j].load);
                 { float pn = eg[j].pan; L += s * (pn > 0 ? 1 - .7f * pn : 1); Rr += s * (pn < 0 ? 1 + .7f * pn : 1); }

@@ -38,7 +38,7 @@ static void drive(void) {
     int i; for (i = 0; i < nplayers; i++) { Pad *q = &pads[i]; float g = q->gas, b = q->brake; if (q->held & (BIT(B_X) | BIT(B_RIGHT))) g = 1; if (q->held & (BIT(B_SQ) | BIT(B_LEFT))) b = 1; if (fabsf(q->rx) > .3f) { if (q->rx > 0) g = q->rx; else b = -q->rx; } P[i].gas = g; P[i].brk = b; }
 }
 static float mx(float a, float b) { return a > b ? a : b; }
-static void start(void) { int i, np = sel_mode ? 2 : 1; for (i = 0; i < np; i++) { P[i].car = cur[i]; P[i].who = np == 1 ? P[0].who : i; last_car[i] = cur[i]; } race_len = rlen == 0 ? 500 : rlen == 1 ? 1000 : 2000; sim_start(sel_stage, sel_mode, np); demo = 0; two_players = np > 1; snd_music(stages[sel_stage].music); go(S_PLAY); shared_mix = split ? 1 : 0; }
+static void start(void) { int i, np = sel_mode ? 2 : 1; for (i = 0; i < np; i++) { P[i].car = cur[i]; P[i].who = np == 1 ? P[0].who : i; last_car[i] = cur[i]; } race_len = rlen == 0 ? 500 : rlen == 1 ? 1000 : 2000; sim_start(sel_stage, sel_mode, np); for (i = 0; i < np; i++) snd_engine_start(i); demo = 0; two_players = np > 1; snd_music(stages[sel_stage].music); go(S_PLAY); shared_mix = split ? 1 : 0; }
 static int hero_solo;
 static void cam(void) {
     int i; for (i = 0; i < nplayers; i++) { Player *p = &P[i]; float sp = sqrtf(p->b.vx * p->b.vx + p->b.vy * p->b.vy), tz = 62 - sp * .9f, tx = p->b.x + 3.2f + p->b.vx * .22f, ty = p->b.y + .5f; if (tz < 40) tz = 40; if (nplayers > 1) tz *= .84f; p->camx += (tx - p->camx) * .12f; p->camy += (ty - p->camy) * .1f; p->camz += (tz - p->camz) * .03f; }
