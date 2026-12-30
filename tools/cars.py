@@ -200,7 +200,7 @@ def seat(P, x, z, y, w=.48, mat="seat"):
     for q in (-.06, .06): P.raw("chrome", *tube([(x - .375 + dx_, y + .57, z + q), (x - .405 + dx_, y + .70, z + q)], .007, 5))
     V, T = rbox((-.05, 0, -.13), (.05, .17, .13), .04, 3); P.raw(mat, [(x - .41 + dx_ + p[0], y + .66 + p[1], z + p[2]) for p in V], T)
 def steering(P, x, y, z, r=.185):
-    a = .45; ring = [(x - math.sin(a) * math.sin(t) * r, y + math.cos(a) * math.sin(t) * r, z + math.cos(t) * r) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)]; P.raw("trim", *tube(ring, .014, 6, True)); P.raw("trim", *tube([(x, y, z), (x + .3, y - .16, z)], .025, 8)); P.raw("trim", *tube([(x, y, z - r), (x, y, z + r)], .014, 6))
+    a = .45; ring = [(x + math.sin(a) * math.sin(t) * r, y + math.cos(a) * math.sin(t) * r, z + math.cos(t) * r) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)]; P.raw("trim", *tube(ring, .014, 6, True)); P.raw("trim", *tube([(x, y, z), (x + .3, y - .16, z)], .025, 8)); P.raw("trim", *tube([(x, y, z - r), (x, y, z + r)], .014, 6))
 def road_car(name, c):
     """c: dict of design numbers"""
     CUR.clear(); CUR.update(c); P = Parts(); L0, L1 = c["x0"], c["x1"]; W = c["hw"]; wx = c["wx"]; wr = c["wr"]; sill = c.get("sill", .24); belt, top, plan = c["belt"], c["roof"], c["plan"]; rb, rf = c["base"]   # cabin base from rear glass foot to windscreen foot

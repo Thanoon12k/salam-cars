@@ -95,7 +95,7 @@ void jobs_tick(float dt) {
     }
     job_target(&x, &z); { int at = -1; for (i = 0; i < nplay; i++) { Veh *v = myveh(i); if (hypotf(hero[i].x - x, hero[i].z - z) < 5.2f && (!v || (v->speed < 1.2f && !hero[i].seat))) at = i; }
         if (at < 0) { hold = 0; return; } hold_who = at; { Veh *v = myveh(at); static float warn; warn -= dt; if (!v || (J->def >= 0 && v->def != J->def) || (job_step > 0 && !v->job)) { if (warn <= 0) { char b[96]; if (job_step > 0) toast("ارجع لسيارة الحمل"); else { snprintf(b, sizeof b, J->def >= 0 ? "هاي الشغلة تريد %s" : "تعال بسيارة", J->def >= 0 ? vdef[J->def].name : ""); toast("%s", b); } warn = 4; } hold = 0; return; }
-            hold += dt; if (hold < 1.5f) return; hold = 0; snd_play(SFX_DOOR, .8f, 0); if (job_step == 0) job_time = 0; if (s->kind == GO_LOAD) { v->job = 1; job_n = J->n; } else if (s->kind == GO_PICK) { v->job = J->n == 4 ? 2 : 1 + rand() % 2; job_n = J->n; if (J->limit > 0) job_time = 0; } else if (s->kind == GO_OUT) { job_n--; if (job_n <= 0) v->job = 0; } else v->job = 0; job_step++; if (job_step >= 7 || !J->st[job_step].place) finish(1); else snd_play(SFX_SELECT, .7f, 0); } }
+            hold += dt; if (hold < 1.5f) return; hold = 0; snd_play(SFX_DOOR, .8f, 0); if (job_step == 0) job_time = 0; if (s->kind == GO_LOAD) { v->job = 8; /* cargo, nobody in the seat */ job_n = J->n; } else if (s->kind == GO_PICK) { v->job = J->n == 4 ? 2 : 1 + rand() % 2; job_n = J->n; if (J->limit > 0) job_time = 0; } else if (s->kind == GO_OUT) { job_n--; if (job_n <= 0) v->job = 0; } else v->job = 0; job_step++; if (job_step >= 7 || !J->st[job_step].place) finish(1); else snd_play(SFX_SELECT, .7f, 0); } }
 }
 /* the lanterns that mark a place, and loads on the vehicles */
 void jobs_draw(void) {
