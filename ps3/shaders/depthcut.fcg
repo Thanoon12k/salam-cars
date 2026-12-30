@@ -1,0 +1,1 @@
+void main(float2 t:TEXCOORD0, uniform sampler2D sA:TEXUNIT0, out float4 oC:COLOR) { float a = tex2D(sA, t).a; if (a < .45) discard; oC = float4(1, 1, 1, 1); }

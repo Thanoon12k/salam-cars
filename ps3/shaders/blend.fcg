@@ -1,0 +1,3 @@
+#include "common.cgh"
+void main(float4 t0:TEXCOORD0, float4 t1:TEXCOORD1, float4 t2:TEXCOORD2, float4 t6:TEXCOORD6, float4 t7:TEXCOORD7, uniform sampler2D sA:TEXUNIT0, uniform float3 uSunC, uniform float4 uP, uniform float3 uUp, out float4 oC:COLOR) {
+  float4 c = tex2D(sA, t0.xy) * float4(t6.rgb, t1.w * t6.a); c.rgb = c.rgb * (uUp * .6 + uSunC * .35) * t2.w + t7.rgb; oC = float4(outc(c.rgb, uP), c.a); }

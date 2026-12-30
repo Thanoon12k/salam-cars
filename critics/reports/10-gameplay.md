@@ -1,67 +1,87 @@
-# Critic 10: gameplay and originality, round 1
+# Critic 10: gameplay and originality, round 2
 
-Scope: the hill game only. The city game does not exist yet, so nothing here covers it.
+Scope: the frozen copy `snap3`, hill game and city game. This is the first look at the city.
 
-**How it was measured.** Bots drove the frozen `hills/sim.c` over 10 cars, 5 stages and upgrade levels 0, 4 and 8 (L0, L4, L8). The careful bot has a 0.13 s reaction delay, eases off when the nose lifts, reverses for a run-up and levels the car in the air. The throttle-only bot stands in for a careless beginner. No person has played it, so fun and "understands in a minute" are judged from numbers and screens.
+**How it was measured.** Bots drove the real game code of both games: more than 200 job runs, 60 races and 160 random drives in the city, and the round 1 test set in the hills. Pictures come from the real programs, some with a bot at the wheel. No person has played it, so fun and "understands in a minute" are judged from numbers and screens.
 
-Tests and pictures: `/tmp/claude-0/s/815335916042/scratchpad/crit/10/` (pictures in `keep/`).
-All `sim.c` changes below are in `gameplay-fixes.diff` there. "After" numbers come from the whole diff applied together. The `main.c` changes are not in it and are untested.
+All changes below are in one patch that applies to `snap3` and builds without warnings: `/tmp/claude-0/s/815335916042/scratchpad/c10r2/gameplay-round2.patch` (apply inside the project with `patch -p1`). "After" numbers come from the patched code. Pictures: `/tmp/claude-0/s/815335916042/scratchpad/c10r2/keep/`; names starting with `F_` show the patched game.
 
-| Condition | Result |
-|---|---|
-| Two players on one map | **Pass.** Split and shared screens both work (`race_start.png`, `shared.png`). Neither can hinder the other: player 1's path differs by 0.0000 m with and without player 2, and each has their own coins and cans |
-| Playable with and without a race | **Fail** (1, 3) |
-| New player understands in a minute | **Fail** (9). Four presses from title to driving is good |
-| Difficulty rises gradually and is fair | **Fail** (2, 4, 5, 6) |
-| Original | **Pass for the hill game's names, characters, stages and drawings.** No brand or other game's name in the code. Look of the cars: critic 05. Two hijaz tunes still need a musician's ear: critic 08 |
+| Condition | Hill game | City game |
+|---|---|---|
+| Two players on one map | Pass | Pass: split view, one shared car and separate cars all work. Weak points in 5 |
+| Playable with and without a race | Pass | **Fail** (1): the race has no working opponents |
+| New player understands in a minute | Pass, one small fix (H1) | **Fail** (2, 3) |
+| Difficulty rises gradually and is fair | Pass | **Fail** (4, 6, 7) |
+| Original | Pass | Pass: no brand or other game's name in code, signs or credits. The tunes belong to critic 08 |
 
-What already works: skill matters (L8, careful 2614 m against throttle-only 263 m). Slopes grow smoothly (orchard 28 degrees in the first 500 m, 46 at 4 km). The first run lasts about 3 minutes and pays for the second stage.
+## Hill game: the ten round 1 points
 
-## What stops approval, most important first
+Nine are fixed and one (9) is fixed in part. All tests were run again:
 
-1. **Races that never end.** `sim.c:211` only ends a race after someone finishes. With stock cars, 102 of 550 pairings (every pair, 5 stages, 1000 and 2000 m) end with nobody at the line and run forever. In the real game: 303 s, both buses wedged, race still running (`stale.png`).
-   Fix in the race branch: `if (game_time > 30 + race_len * .15f) return 1;`.
-   Then `main.c:50` must pick a winner when nobody finished, because today it would name Ahmad: `P[0].finished != P[1].finished ? P[1].finished : P[0].finished ? P[1].finish < P[0].finish : P[1].dist > P[0].dist`.
+| Point | Round 1 | Now |
+|---|---|---|
+| 1, 3. Races nobody finishes | 102 of 550 | 1 of 550, and the time limit ends it |
+| 2. Cars trapped for good at full upgrades | 12 of 50 | 1 of 50 |
+| 4. Runs that never end | 28 of 300 | 0 of 100 |
+| 5. Cans jumped over on the cloud stage (stock) | 15 of 44 | 6 of 46 |
+| 6. All stages open / all cars bought | minute 82 / 163 | minute 40 / 92 |
+| 7. Default race gap | 3.3% | 0.4%; equal cars tie exactly |
+| 8. Leaving from pause | money lost | paid and saved |
+| 9. Help | 5 s | 15 s, still too short (H1) |
+| 10. First possible flip (stock) | never | at 415 m |
 
-2. **V-shaped dips trap long cars at any upgrade level.** `sim.c:45`. At L8, 12 of 50 car and stage pairs stop for good with fuel left; 20 random pedal programs of 25 s each did not free them. Stage 1 at L8: bus 603 m, coupe 868, Ahmad 1240, sports car 1597. Stage 3 at L8: coupe 1390, pickup 1775. At L0 the bus already stops at 251 m (stage 1) and 670 m (stage 3). In the real game the 150,000 bus ends at 251 m on the first paid stage (`lock.png`).
-   Fix: 12 passes to **80**, and both `.05f` to **`.016f`**. After: 1 of 50.
+**H1. The air help leaves just before the first jump.** `hills/main.c:142` hides it at 15 s; the first real hop comes at 17.4 to 17.6 s. Fix: `15` to **22**.
 
-3. **Race hills too steep for the starter cars.** `sim.c:43`. Salam and Ahmad's own cars cannot both finish in 5 of 10 stage and length choices.
-   Fix: `(1 + (i * STEP) / 5000)` becomes `(mode == MODE_RACE ? .80f : 1 + (i * STEP) / 5000)`. After, with 2: the starter cars finish all 10, and 1 of 550 pairings has no finisher (item 1's limit ends it).
+**H2. A race can trap a beginner.** A fully upgraded motorbike on the cloud stage crashed 68 times at 329 m, because `hills/sim.c:199` always restarts it 3 m back. Fix: each repeat crash at one spot starts 5 m further back, up to 28 m. After: it finishes the 1000 m race.
 
-4. **Runs that never end after the fuel is gone.** `sim.c:182` needs the rear wheel on the ground. A car resting on its belly never satisfies that: 28 of 300 solo runs and 3 of 10 together runs hang.
-   Fix: `p->ground[0] > 0` becomes `(p->ground[0] > 0 || p->ground[1] > 0 || p->chassis_ground)`. After: 0 of 300 and 0 of 10.
+## City game: what stops approval, most important first
 
-5. **Fuel cans are jumped over.** On "فوگ الغيم" cars fly over 15 of 44 cans at L0 and 47 of 82 at L8. The starter car misses the 540 m can and dies at 629 m.
-   Fix `sim.c:187`: `ly > -1.4f` becomes `ly > (items[k].kind ? -4.f : -1.4f)`. Fix `sim.c:52`: put each can on the steepest climb within the next **26 m**, where wheels are on the ground. After: 6 of 46 and 28 of 101; other stages 0 at L0.
+1. **The race has no opponents.** `jobs.c:50`, `map.c:269`. In 28 races neither rival ever finished; the best passed 3 of 10 arches. They start facing away from the first arch and then jam on the kerb and river rail. A player at 28 km/h leads after a minute (`race_00700.png`, `race_04200.png`). The race panel shows neither place nor time.
+   Fix: new `race_ai()` that follows the lanes and slows for bends; turn `corn` round (`PI / 2` to `-PI / 2`); show place, arch and time. After, a player at 65 km/h in 6 races per level wins 6 at level 0, 3 at level 1, 5 at level 2 and none at level 3 (second place in 4).
 
-6. **Dearer cars and stages give less.** Mean distance over L0, L4 and L8: buggy (80,000) 3933 m, but coupe (110,000) 1290, bus (150,000) 1942, sports car (220,000) 1661, and the motorbike (45,000) 1304 against 2413 for the free car. The free stage also pays most: 9595 a minute at L0 against 3264 to 6357 on the paid ones.
-   Fix, after 2: buggy `sim.c:9` **130000**, motorbike `sim.c:12` **20000**, coupe `sim.c:13` **80000**. Fix `sim.c:190`: multiply the coin by `{10, 16, 18, 14, 22}[stage] / 10`. After, at L4: 13661 on the free stage, 15437 to 20803 on the paid ones. All stages open by minute 40 and all cars by minute 92 (before: 82 and 163).
+2. **Nothing tells a new player where to go or how to drive.** `main.c:80, 82`. After "سيارتك باب البيت" the screen has no goal. The nearest lantern is 185 m away and the small map covers about 100 m, so it is empty (`s1_00200.png`). The driving keys appear only in a help page.
+   Fix: "الشغلة الجاية" with name and distance, its route on the small map, and the keys on screen for the first 16 s. After: `F_free_00400.png`.
 
-7. **The default race favours Salam.** Ahmad's car is 3.3% slower on average, up to 8%, where both finish. Ahmad also starts 1.5 m ahead.
-   Fix: `sim.c:6` torque 4.75 to **5.7**; `sim.c:74` `i ? 1.5f : 0` becomes `i && md != MODE_RACE ? 1.5f : 0`. After: mean gap 0.4%, and equal cars tie exactly.
+3. **A job hides that it needs its own vehicle.** `jobs.c:63, 75`. Take the taxi job in Salam's car and it says "روح للزبون". You cross the river for about 45 s, and only there does it say "هاي الشغلة تريد تكسي" (`taxi2_03300.png`).
+   Fix: until the player is in it, the panel says "بالأول اصعد: تكسي" and the lantern and route point to that vehicle. The same applies to a loaded vehicle left behind. After: `F_taxi_00300.png`.
 
-8. **Leaving from pause throws the money away.** `main.c:100`: 340 m and 385 coins, back to the menu, purse 0 (`pqm.png`). "من الأول" skips the payout too. Pay out and save before both, as `finish()` does.
-   Also `main.c:101`: holding gas on the keyboard flips the result menu between its two choices, because gas is also "up". Use only `LF_ || RT_`, and ignore OK for the first **0.6 s**.
+4. **Difficulty never rises.** `jobs.c:8`. All ten jobs are open from the start and a repeat is identical. A bot at 29 km/h finished 87 of 90 runs. The hurried student has 95 s for a trip of 31 to 40 s.
+   Fix: three jobs open at first, the rest after 1 to 6 finished jobs; each good finish raises that job a level, up to 3, with less time, faster rivals and 15% more pay. Student limit 95 to **56 s**, less 6 s a level. After: the slow bot starts failing the student job at level 2.
 
-9. **The help disappears too soon.** `main.c:141` shows it for 5 s, even if nothing is pressed. The air-tilt line is gone before any jump, and nothing explains the red can or the head.
-   Fix: while `best[0] == 0`, keep it for **15 s**. Add one line each, once: at the first can "الجلكان الأحمر يفوّلك"; on the first hop over 0.5 s, the tilt line again; after the first crash "دير بالك على راسك من تنگلب". In split view draw one line only: two rows cover the cars (`race_start.png`).
+5. **Two players: the race winner is never announced.** `jobs.c:60, 49`. "سلام طلع الأول!" is replaced in the same frame by "خلصت الشغلة", and the race stops for the other player at once. Ahmad's half also has no job panel (`twolunch_00450.png`), and the help page never lists his keys.
+   Fix: announce the winner with the prize, give the second player 15 s to finish, draw the panel in both halves, and add a help page for each player. After: `F_twojob_01500.png`, `F_help_00300.png`.
 
-10. **"گلبات" is in the name, but the first stage never allows one.** With the starter cars the longest hop is 0.55 s; a flip needs about 1.36 s. None of the 83 take-offs could become a flip.
-    Fix `sim.c:34`: a ramp every **240 m**, from 150 to 174 m at **.36** per metre, dropping over 4 m. Fix `sim.c:119`: `7.2f` to **`9.f`**, `5.2f` to **`6.2f`**. When tuned: first flip possible at 415 m with stock cars and at 175 m at level 2. After: 0 of 50 careful L0 runs end on the head.
+6. **Money and the good name have no use.** Money is only paid in and fined out. The good name matters only below 15, and the game starts at 40.
+   Fix: `people.c:69`. Each neighbour's car needs a good name to borrow (10 to 75) and has a price to keep (12,000 to 120,000). Bought cars wait at the house and are saved. After: `F_buy0_00190.png`, `F_suv_00200.png`.
+
+7. **The victim is blamed.** `cars.c:136`. A player standing still and hit from behind at 50 km/h loses 5 points of good name and collects a third of a fine. Touching a race rival counts too, and the fine comes with no warning.
+   Fix: blame only the faster of the two along the line of impact, never in a race, and warn once at half the limit. After: 0 points lost at every speed tested.
+
+8. **Three jobs cannot pay what they promise.** `jobs.c:57`. Food and ice lose value from the first second, so a clean lunch trip at 50 km/h pays about 3,000 of 4,000. Pay is also uneven: 15,559 a minute for the furniture job against 2,287 for the taxi.
+   Fix: no loss for the first 45, 53 and 40 s, and new pay figures. After, at 50 km/h: a clean lunch trip pays in full, and all jobs give 5,000 to 9,000 a minute.
+
+9. **"لعبة جديدة" wipes the saved game without asking.** `main.c:61`. A 90,500 dinar save became 5,000 after two presses. Sound settings are also lost on leaving (`main.c:67`).
+   Fix: a yes/no question first, and save when leaving the settings.
+
+10. **Failing a job sends you back across the town.** `jobs.c:49` asks "نعيدها؟" but offers no button.
+    Fix: for 9 s, "نعيد" (circle, or Q) restarts it from its first lantern, and the message says why it failed.
+
+11. **Wedged cars and wrong-way parking.** 4 of 160 random drives ended with a car that 25 s of rocking did not free. Five parking spots face oncoming traffic (`map.c:267-270`).
+    Fix: after about 4 s of pushing without moving, the car returns to the road; turn the five spots round. After: 0 of 160.
 
 ## Up to five details
 
-1. Coins and cans sit at the same distances on all five stages (`sim.c:53-55`). Use `hash2(g + stage * 977, ...)`. Included in the diff.
-2. After 4 s wedged with the gas held, show "علگت! ارجع ليورا وخذ دفعة".
-3. The best race time is saved but never shown (`main.c:49`). Show it on the stage card.
-4. A "سباق متعادل" choice that ignores upgrades, so a new player can race an old one: full upgrades take Salam's car from 88.5 to 62.4 s over 1000 m.
-5. Show the distance to the next can under the fuel bar when fuel is below 22%.
+1. Damage shows "السيارة تعبانة هواية" but changes nothing. Let it cost some engine power and offer a paid repair at the fuel station.
+2. A second player riding as passenger has nothing to do. Give him the horn and calls such as "يمين" and "يسار".
+3. Player two's full map draws player one's route (`main.c`, `S_MAP`).
+4. Several race jobs would be worth more than one: a hill track race on the existing dirt loop needs only new arch positions.
+5. "استعير صغيرة" and "صغيرة صارت مالتنا" read oddly; use "السيارة الصغيرة".
 
-## Still open after the diff
+## Not checked
 
-- Three stock cars still stop on the snow stage (pickup 1476 m, bus 1252, coupe 760). These are climbs that need upgrades, not dips.
-- The motorbike crashes on its head in 5 of 5 careful runs at L8.
-- Throttle-only driving at L8 lasts 14 s. That is fair, but upgrades punish a beginner.
+- Real people, real gamepads, and the PS3 build.
+- Sound and music by ear.
+- Long sessions: how it feels once all jobs reach level 3.
+- The patched city at night, and its speed on a weak machine.
 
 القرار: مرفوض

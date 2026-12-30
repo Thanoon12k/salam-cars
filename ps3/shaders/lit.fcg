@@ -1,0 +1,75 @@
+#include "common.cgh"
+void main(float4 t0:TEXCOORD0, float4 t1:TEXCOORD1, float4 t2:TEXCOORD2, float4 t3:TEXCOORD3, float4 t4:TEXCOORD4, float4 t5:TEXCOORD5, float4 t6:TEXCOORD6, float4 t7:TEXCOORD7,
+#ifdef TWOSIDE
+  float face:FACE,
+#endif
+  uniform sampler2D sA:TEXUNIT0, uniform sampler2D sN:TEXUNIT1, uniform sampler2D sS:TEXUNIT2, uniform sampler2D sE:TEXUNIT3,
+#ifdef SPLAT
+  uniform sampler2D sA2:TEXUNIT4, uniform sampler2D sN2:TEXUNIT5,
+#endif
+  uniform float3 uSun, uniform float3 uSunC, uniform float3 uGnd, uniform float4 uP /* exposure, saturation, sky gain */, uniform float4 uRot, uniform float3 uDust, out float4 oC:COLOR) {
+  float4 al = tex2D(sA, t0.xy);
+#if defined(EMU) && !defined(CUTOUT)      // test builds only: the software graphics driver used for our emulator pictures drops pixels at triangle edges without a discard
+  if (t2.w < -1) discard;
+#endif
+#ifdef CUTOUT
+  if (al.a < .42) discard;
+#endif
+  float3 g = normalize(t1.xyz), v = normalize(float3(t2.xyz));
+#ifdef TWOSIDE
+  g = face < 0 ? -g : g;
+#endif
+  float3 n = g; float rough = t3.w, ao = 1;
+#ifdef SPLAT
+  float3 a2 = tex2D(sA2, t0.zw).rgb; al.rgb = lerp(al.rgb, tex2D(sA, t0.xy * .231 + .17).rgb, .42);
+  float k = t5.w, e = 4 * k * (1 - k); float ds = smoothstep(.12, .88, k + dot(a2 - al.rgb, float3(.6)) * e * 1.2); al.rgb = lerp(al.rgb, a2, ds);
+  float4 nt = lerp(tex2D(sN, t0.xy), tex2D(sN2, t0.zw), ds); float2 m = (nt.ag * 2 - 1) * t4.w; n = normalize(g - float3(m.x, 0, m.y)); rough *= nt.r * 1.15; ao = nt.b;
+#elif defined(BUMP)
+  float4 nt = tex2D(sN, t0.xy); float2 m = (nt.ag * 2 - 1) * t4.w; float3 T = normalize(float3(g.z, .001, -g.x)); n = normalize(g + T * m.x + cross(g, T) * m.y); rough *= nt.r * 1.15; ao = nt.b;
+#endif
+  float3 alb = al.rgb * t6.rgb; float a = max(rough * rough, .006), metal = 0;
+#if !defined(SPLAT) && !defined(CUTOUT)
+  metal = t5.w;
+#endif
+  float3 f0 = lerp((.04 - .022 * rough).xxx, alb, metal);
+#ifdef PAINT
+  alb = lerp(alb, uDust, t0.z * .85); float coat = 1 - t0.z * .85; f0 = lerp((.02).xxx, alb, .35); alb *= .72; a = .30;
+#endif
+  float s = shadow4(t3, t4, sS), bao = t1.w; float3 dif = alb * (1 - metal), sunc = uSunC * (s * (.5 + .5 * min(1, bao * 1.4)));
+  float3 h = normalize(uSun + v); float nl = dot(n, uSun), nh = saturate(dot(n, h)), vh = saturate(dot(v, h)); float dn = nh * nh * (a * a - 1) + 1.0002; float sp = a * a / (dn * dn * max(.1, vh * vh) * (a * 4 + 2));
+  float3 c = sunc * saturate(nl) * (dif + min(sp, 200) * f0);
+#ifdef SKIN
+  c += alb * sunc * float3(1, .42, .26) * (max(0, smoothstep(-.45, .35, nl) - saturate(nl)) * .34);
+#endif
+#ifdef CUTOUT
+  c += alb * float3(1.15, 1.2, .6) * sunc * (saturate(-dot(g, uSun)) * .55 + pow(saturate(-dot(v, uSun)), 4) * .35);
+#endif
+  c += t5.rgb * dif * ao;
+#if !defined(SPLAT) && !defined(CUTOUT)
+  float3 r = reflect(-v, n); float nv = 1 - saturate(dot(n, v)); float fe = nv * nv; fe *= fe * nv;
+  float3 er = envdec(tex2Dlod(sE, float4(envuv(r, uRot), 0, rough * 5)).rgb) * uP.z; er = lerp(uGnd, er, saturate(r.y * (3 - rough * 2) + .5 + rough * .2)); er = lerp(er, dot(er, float3(.2126, .7152, .0722)).xxx, metal * .7) + metal * .10 * uP.z; float so = ao * bao / (1 + a * 1.5);
+ #ifdef PAINT
+  so *= .35;
+ #endif
+  c += er * (f0 + saturate(1 - rough - f0) * fe) * so;
+#endif
+#if defined(PAINT) || defined(GLASS)
+ #ifdef PAINT
+  float3 ee = envdec(tex2Dlod(sE, float4(envuv(r, uRot), 0, .6)).rgb) * uP.z; float op = 1;
+ #else
+  float3 ee = er; float coat = 1, op;
+ #endif
+  float fg = (.045 + .955 * fe) * coat; ee = lerp(uGnd * .7, ee, saturate(r.y * 3.3 + .83)) * (.55 + .45 * bao); float hs = pow(nh, 1400) * 180;
+ #ifdef PAINT
+  c = c * (1 - fg) + (ee + uSunC * (s * min(hs, 60))) * fg;
+ #else
+  op = saturate(t6.a + fg); c = (c * t6.a + (ee + uSunC * (s * min(hs, 60))) * fg) / op;
+ #endif
+#endif
+  c = (c + alb * t7.w) * float(t2.w) + t7.rgb;
+#ifdef GLASS
+  oC = float4(outc(c, uP), op);
+#else
+  oC = float4(outc(c, uP), 1);
+#endif
+}

@@ -1,0 +1,1 @@
+void main(out float4 oC:COLOR) { oC = float4(1, 1, 1, 1); }

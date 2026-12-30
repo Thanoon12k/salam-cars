@@ -1,0 +1,9 @@
+// Shared by the PS3 shaders. Light is linear; the picture goes out already tone mapped. Everything is full precision: the shader tool mixes up registers when it divides half-precision numbers (tools/fpcheck.py finds that).
+float3 envdec(float3 t) { float3 c = t * t; return c / (1.004 - c); }                    // reflection map: sqrt(c / (1 + c))
+float3 film(float3 c) { return saturate((c * (5.6 * c + 10.68)) / (c * (5.6 * c + 10.71) + 2.24)); }   // fitted to the PC curve, display gamma folded in
+float3 outc(float3 c, float4 P) { c = film(c * P.x); float l = dot(c, float3(.2126, .7152, .0722)); return l + (c - l) * P.y; }
+float2 envuv(float3 r, float4 rot) { return float2(r.x * rot.x - r.z * rot.y, r.x * rot.y + r.z * rot.x) / (1 + abs(r.y)) * .47 + .5; }
+float shadow4(float4 a, float4 b, sampler2D s) {      // two maps side by side in one texture, four soft taps
+  float2 e = abs(a.xy - float2(.25, .5)) * float2(2, 1); bool nr = max(e.x, e.y) < .485; float3 q = nr ? a.xyz : b.xyz; float2 g = float2(.0005, .001); float z = min(q.z, .9999);
+  float4 r; r.x = tex2Dproj(s, float4(q.xy + g * float2(-.9, -.35), z, 1)).x; r.y = tex2Dproj(s, float4(q.xy + g * float2(.35, -.9), z, 1)).x; r.z = tex2Dproj(s, float4(q.xy + g * float2(.9, .35), z, 1)).x; r.w = tex2Dproj(s, float4(q.xy + g * float2(-.35, .9), z, 1)).x;
+  float2 f = abs(b.xy - float2(.75, .5)) * float2(2, 1); return max(dot(r, .25.xxxx), saturate((max(f.x, f.y) - .46) * 28)); }

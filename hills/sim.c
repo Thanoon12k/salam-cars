@@ -5,11 +5,11 @@ const CarDef cars[NCARS] = {
  {"سيارة سلام", "صغيرة وخفيفة وما تعصى عليها طلعة", 0, 1.0f, 0.11f, {-1.12f, 1.14f}, -0.35f, {0.29f, 0.29f}, {0.6f, 0.4f}, 4.1f, 50.0f, 71.0f, 5.3f, 1.0f, 30.0f, -0.12f, 0.94f, ENG_CAR, 8, {-1.78f,-0.36f, 1.8f,-0.36f, 1.88f,-0.02f, 0.95f,0.28f, 0.35f,0.78f, -0.85f,0.8f, -1.75f,0.31f, -1.86f,-0.04f}, 0.26f, 0.0f, 0.64f},
  {"سيارة أحمد", "ثگيلة وثابتة، عزمها من جوه", 0, 1.2f, 0.13f, {-1.38f, 1.36f}, -0.345f, {0.315f, 0.315f}, {0.55f, 0.45f}, 5.7f, 45.5f, 57.0f, 4.9f, 1.06f, 32.0f, -0.2f, 0.93f, ENG_SALOON, 8, {-2.15f,-0.36f, 2.15f,-0.36f, 2.26f,-0.01f, 1.1f,0.29f, 0.45f,0.76f, -1.0f,0.78f, -1.9f,0.34f, -2.26f,-0.01f}, 0.3f, 0.0f, 0.66f},
  {"ونيت المطعم", "يوصل التمن حار حتى لو طار بالهوا", 15000, 1.35f, 0.14f, {-1.55f, 1.47f}, -0.42f, {0.36f, 0.36f}, {0.65f, 0.35f}, 6.3f, 46.0f, 123.0f, 7.3f, 1.05f, 36.0f, 0.3f, 1.12f, ENG_PICKUP, 8, {-2.5f,-0.33f, 2.3f,-0.36f, 2.37f,0.07f, 1.35f,0.32f, 0.75f,0.94f, -0.45f,0.98f, -2.45f,0.72f, -2.6f,0.12f}, 0.2f, 0.05f, 0.78f},
- {"الستوتة", "ثلاث تايرات وقلب شجاع", 35000, 0.8f, 0.09f, {-0.9f, 1.2f}, -0.37f, {0.33f, 0.33f}, {0.9f, 0.1f}, 4.75f, 48.5f, 84.0f, 4.6f, 1.08f, 34.0f, 0.25f, 0.96f, ENG_TRIKE, 7, {-1.6f,-0.3f, 1.3f,-0.25f, 1.4f,0.25f, 0.67f,0.35f, 0.15f,0.3f, -1.55f,0.3f, -1.63f,0.0f}, 0.17f, -0.05f, 0.7f},
+ {"الستوتة", "ثلاث تايرات وقلب شجاع", 35000, 0.8f, 0.09f, {-0.9f, 1.2f}, -0.37f, {0.33f, 0.33f}, {0.9f, 0.1f}, 4.75f, 48.5f, 84.0f, 5.4f, 1.08f, 34.0f, 0.25f, 0.96f, ENG_TRIKE, 7, {-1.6f,-0.3f, 1.3f,-0.25f, 1.4f,0.25f, 0.67f,0.35f, 0.15f,0.3f, -1.55f,0.3f, -1.63f,0.0f}, 0.17f, -0.05f, 0.7f},
  {"بگي البادية", "دبلاته تاكل تلول الرمل أكل", 130000, 0.95f, 0.14f, {-1.15f, 1.27f}, -0.32f, {0.42f, 0.42f}, {0.6f, 0.4f}, 7.2f, 49.0f, 34.0f, 4.2f, 1.2f, 38.0f, -0.1f, 1.0f, ENG_BUGGY, 7, {-1.3f,-0.36f, 1.4f,-0.36f, 1.53f,-0.04f, 0.7f,0.26f, 0.1f,0.84f, -0.55f,0.86f, -1.4f,0.21f}, 0.38f, -0.05f, 0.74f},
  {"باص الخط", "كل الركاب يصيحون: نازل هنا!", 150000, 1.9f, 0.2f, {-1.42f, 1.5f}, -0.54f, {0.32f, 0.32f}, {0.55f, 0.45f}, 7.5f, 57.0f, 79.0f, 10.4f, 1.0f, 46.0f, 1.0f, 1.28f, ENG_BUS, 7, {-2.35f,-0.56f, 2.28f,-0.56f, 2.36f,-0.06f, 1.6f,0.74f, 1.1f,1.14f, -2.2f,1.16f, -2.42f,0.14f}, 0.24f, 0.0f, 0.86f},
- {"تركتر الفلاح", "بطيء بس يطلع الجبل", 60000, 1.7f, 0.3f, {-0.65f, 1.23f}, -0.26f, {0.72f, 0.4f}, {0.8f, 0.2f}, 20.4f, 16.5f, 96.0f, 8.4f, 1.15f, 40.0f, -0.45f, 1.44f, ENG_TRACTOR, 7, {-1.15f,-0.36f, 1.5f,-0.36f, 1.6f,0.02f, 1.35f,0.34f, 0.2f,1.28f, -1.25f,1.3f, -1.35f,0.02f}, 0.16f, -0.15f, 0.98f},
- {"الماطور الجبلي", "خفيف وواگف على تاير واحد", 20000, 0.45f, 0.06f, {-0.62f, 0.74f}, -0.46f, {0.34f, 0.34f}, {1.0f, 0.0f}, 2.75f, 56.0f, 21.0f, 1.9f, 1.2f, 26.0f, -0.08f, 1.0f, ENG_BIKE, 6, {-0.38f,-0.4f, 0.37f,-0.4f, 0.72f,0.3f, 0.37f,0.42f, -0.83f,0.18f, -0.53f,-0.2f}, 0.34f, -0.02f, 0.8f},
+ {"تركتر الفلاح", "بطيء بس يطلع الجبل", 60000, 1.7f, 0.3f, {-0.65f, 1.23f}, -0.26f, {0.72f, 0.4f}, {0.8f, 0.2f}, 20.4f, 16.5f, 96.0f, 13.0f, 1.15f, 40.0f, -0.45f, 1.44f, ENG_TRACTOR, 7, {-1.15f,-0.36f, 1.5f,-0.36f, 1.6f,0.02f, 1.35f,0.34f, 0.2f,1.28f, -1.25f,1.3f, -1.35f,0.02f}, 0.16f, -0.15f, 0.98f},
+ {"الماطور الجبلي", "خفيف وواگف على تاير واحد", 20000, 0.45f, 0.06f, {-0.62f, 0.74f}, -0.46f, {0.34f, 0.34f}, {1.0f, 0.0f}, 2.75f, 56.0f, 21.0f, 2.7f, 1.2f, 26.0f, -0.08f, 1.0f, ENG_BIKE, 6, {-0.38f,-0.4f, 0.37f,-0.4f, 0.72f,0.3f, 0.37f,0.42f, -0.83f,0.18f, -0.53f,-0.2f}, 0.34f, -0.02f, 0.8f},
  {"كوبيه الليل", "عريضة ودفعها ورة، تحب التبليط", 80000, 1.15f, 0.13f, {-1.42f, 1.5f}, -0.24f, {0.36f, 0.36f}, {1.0f, 0.0f}, 6.7f, 62.0f, 105.0f, 6.6f, 1.16f, 32.0f, -0.25f, 0.91f, ENG_V8, 8, {-2.2f,-0.36f, 2.25f,-0.36f, 2.38f,0.02f, 1.1f,0.3f, 0.35f,0.7f, -0.95f,0.74f, -2.1f,0.38f, -2.34f,0.0f}, 0.2f, 0.0f, 0.6f},
  {"برق الصحرا", "واطية وسريعة وما تنتظر أحد", 220000, 1.05f, 0.12f, {-1.24f, 1.4f}, -0.175f, {0.345f, 0.345f}, {0.7f, 0.3f}, 7.0f, 72.0f, 122.0f, 7.4f, 1.22f, 30.0f, -0.05f, 0.8f, ENG_SPORT, 8, {-2.05f,-0.32f, 2.05f,-0.32f, 2.24f,-0.07f, 1.2f,0.28f, 0.45f,0.56f, -0.5f,0.63f, -1.9f,0.36f, -2.16f,0.03f}, 0.16f, 0.0f, 0.52f},
 };
@@ -98,7 +98,7 @@ static void add_circle(Con *c, int *n, Body *b, float lx, float ly, float r, flo
 static void imp(Body *b, float rx, float ry, float jx, float jy, float s) { b->vx += jx * b->im * s; b->vy += jy * b->im * s; b->w += (rx * jy - ry * jx) * b->ii * s; }
 static void substep(Player *p, float dt) {
     const CarDef *d = &cars[p->car]; const Stage *S = &stages[stage]; Body *b = &p->b; Con con[24]; int nc = 0, i, it; float ca, sa; float g = S->grav;
-    int alive = !p->dead; float gas = alive ? p->gas : 0, brk = alive ? p->brk : 0;
+    int alive = !p->dead, park = 0; float gas = alive ? p->gas : 0, brk = alive ? p->brk : 0;
     b->vy -= g * dt; for (i = 0; i < 2; i++) p->w[i].vy -= g * dt;
     ca = cosf(b->a); sa = sinf(b->a);
     float lean = remainderf(b->a - atanf((terrain(b->x + 1) - terrain(b->x - 1)) * .5f), 2 * PI);
@@ -112,13 +112,14 @@ static void substep(Player *p, float dt) {
         T = 0; tgt = 0;
         if (gas > 0 && p->fuel > 0 && !(brk > .1f)) { tgt = -p->topw * d->r[0] / d->r[i]; T = p->torque * d->drive[i] * gas; }
         else if (brk > 0 && p->fuel > 0) { if (w->w < -1.5f) { tgt = 0; T = p->torque * .9f * brk; } else { tgt = p->topw * .45f * d->r[0] / d->r[i]; T = p->torque * d->drive[i] * .8f * brk; } }
-        else { tgt = 0; T = (fabsf(b->vx) < .4f ? 2.2f : .22f) * d->mass; }
-        { float want = (tgt - w->w) / w->ii, mx = T * dt; float fall = gas > 0 && brk <= .1f ? 1 - .75f * fabsf(w->w) * d->r[i] / (p->topw * d->r[0]) : 1; if (fall < .1f) fall = .1f; mx *= fall; if (p->ground[i] > 0 && p->ground[!i] <= 0) { float q = (i ? -lean - .3f * b->w : lean + .3f * b->w) - .15f; if (q > 0) mx *= q > .3f ? 0 : 1 - q / .3f; } if (want > mx) want = mx; if (want < -mx) want = -mx; w->w += want * w->ii; b->w -= want * b->ii * .42f * (.35f + .65f * g / 13); }
+        else { tgt = 0; T = (fabsf(b->vx) < .4f ? 2.2f : .22f) * d->mass; if (fabsf(b->vx) < .15f && fabsf(w->w) < 1) park |= 1 << i; }
+        { float want = (tgt - w->w) / w->ii, mx = T * dt; float fall = gas > 0 && brk <= .1f ? 1 - .75f * fabsf(w->w) * d->r[i] / (p->topw * d->r[0]) : 1; if (fall < .1f) fall = .1f; mx *= fall; if (p->ground[i] > 0 && p->ground[!i] <= 0) { float q = (i ? -lean - .3f * b->w : lean + .3f * b->w) - .02f; if (q > 0) mx *= q > .15f ? 0 : 1 - q / .15f; } if (want > mx) want = mx; if (want < -mx) want = -mx; w->w += want * w->ii; b->w -= want * b->ii * .42f * (.35f + .65f * g / 13); }
     }
     /* in the air the pedals tilt the car */
     if (alive && p->ground[0] <= 0 && p->ground[1] <= 0) { float t = (gas - brk) * 9.f * (p->chassis_ground ? .5f : 1) * (d->mass > 1.5f ? .8f : 1); if (t * b->w < 0 || fabsf(b->w) < 6.2f) b->w += t * dt; }
+    { float keep[2] = {p->w[0].ii, p->w[1].ii}; for (i = 0; i < 2; i++) if (park >> i & 1) { p->w[i].w = 0; p->w[i].ii = 0; }      /* parked: the wheel is locked while the contacts are solved, so nothing creeps down a slope */
     for (i = 0; i < 2; i++) add_circle(con, &nc, &p->w[i], 0, 0, d->r[i], p->grip * 1.15f, i);
-    { int c0 = nc; for (i = 0; i < d->nh; i++) { float rx, ry; rot(b->a, d->hull[i * 2], d->hull[i * 2 + 1], &rx, &ry); add_circle(con, &nc, b, rx, ry, .06f, .35f, 10 + i); } p->chassis_ground = nc > c0; }
+    { int c0 = nc; for (i = 0; i < d->nh + 3; i++) { float rx, ry, u = (i - d->nh + 1) * .25f; if (i < d->nh) rot(b->a, d->hull[i * 2], d->hull[i * 2 + 1], &rx, &ry); else rot(b->a, d->hull[0] + (d->hull[2] - d->hull[0]) * u, d->hull[1] + (d->hull[3] - d->hull[1]) * u, &rx, &ry); add_circle(con, &nc, b, rx, ry, .06f, i < d->nh ? .35f : .03f, 10 + i); } p->chassis_ground = nc > c0; }
     if (alive) {
         float hx, hy, tx; rot(b->a, d->headx, d->heady + .12f, &hx, &hy); tx = terrain(b->x + hx);
         if (b->y + hy - .2f < tx && p->invul <= 0) { float cx = b->vx - b->w * hy, cy = b->vy + b->w * hx; if (cosf(b->a) < .55f || cx * cx + cy * cy > 9) { p->dead = DEAD_HEAD; p->deadt = 0; snd_play(SFX_CRASH, 1, 0); snd_play(SFX_OUCH, .8f, 0); for (i = 0; i < 14; i++) part_add(b->x + hx, tx + .2f, (rnd() - .5f) * 7, rnd() * 6, .8f, .16f, i & 1 ? RGB(255,220,90) : RGB(255,255,255), 1); } }
@@ -137,6 +138,7 @@ static void substep(Player *p, float dt) {
         }
     }
     for (i = 0; i < nc; i++) if (con[i].wheel < 2 && con[i].jn > 0) { Body *w = con[i].b; float tx = -con[i].ny, ty = con[i].nx, v = w->vx * tx + w->vy * ty, j = con[i].jn * (S->roll + S->visc * fabsf(v)), m = fabsf(v) / w->im; if (j > m) j = m; if (v > 0) j = -j; w->vx += tx * j * w->im; w->vy += ty * j * w->im; }
+    for (i = 0; i < 2; i++) p->w[i].ii = keep[i]; }
     p->ground[0] -= dt; p->ground[1] -= dt;
     for (i = 0; i < nc; i++) if (con[i].wheel < 2 && con[i].jn > 0) {
         p->ground[con[i].wheel] = .06f;
@@ -170,7 +172,7 @@ static void tick_player(Player *p, int idx) {
         float da = p->b.a - p->lasta; p->lasta = p->b.a;
         if (p->ground[0] <= 0 && p->ground[1] <= 0 && !p->chassis_ground) { p->airt += dt; p->rot += da; }
         else {
-            if (p->airt > .3f) {
+            if (p->airt > .3f && p->b.x > p->maxd - 6) {      /* tricks pay only on the way forward */
                 int f = (int)((fabsf(p->rot) + 1.1f) / (2 * PI)), v = 0; char m[96];
                 if (f > 0) { v = f * 1000; snprintf(m, sizeof m, f > 1 ? "%s ×%d" : "%s", p->rot > 0 ? "گلبة ليورا!" : "گلبة لگدام!", f); p->flips += f; }
                 else if (p->airt > 1.0f) { v = (int)(p->airt * 4) * 50; snprintf(m, sizeof m, p->airt > 2 ? "طرت يا بطل!" : "حلوة الطيرة!"); }
@@ -196,7 +198,7 @@ static void tick_player(Player *p, int idx) {
         if (mode == MODE_RACE && !p->finished && p->b.x >= race_len) { int o = P[!idx].finished; p->finished = 1; p->finish = game_time; p->place = nplayers > 1 && o ? 2 : 1; snd_play(p->place == 1 ? SFX_WIN : SFX_COIN, 1, 0); if (p->place == 1) p->bonus += 1500; }
     } else {
         p->deadt += dt;
-        if (mode == MODE_RACE && p->deadt > 1.8f && !p->finished) { place_player(p, p->maxd - 3 < 0 ? 0 : p->maxd - 3); }
+        if (mode == MODE_RACE && p->deadt > 1.8f && !p->finished) { float q; p->respawnt = p->maxd < p->finish + 6 ? p->respawnt + 5 : 3; p->finish = p->maxd; q = p->maxd - (p->respawnt > 28 ? 28 : p->respawnt); place_player(p, q < 0 ? 0 : q); }      /* crashing again at the same spot: start further back each time */
         if (mode == MODE_TOGETHER && nplayers > 1 && !P[!idx].dead && p->deadt > 3.5f && (P[!idx].ground[0] > 0 || P[!idx].ground[1] > 0)) { place_player(p, P[!idx].b.x - 2.5f < 0 ? 0 : P[!idx].b.x - 2.5f); p->b.vx = p->w[0].vx = p->w[1].vx = P[!idx].b.vx * .8f; p->fuel = p->fuelmax * .5f; say(p, idx == 0 ? "صاحبك رجّعك!" : "صاحبك رجّعك!", 0); snd_play(SFX_SELECT, .8f, 0); }
     }
 }

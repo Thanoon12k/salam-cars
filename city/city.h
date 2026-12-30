@@ -44,7 +44,7 @@ int nearest_lamps(v3 p, v3 *out, int max);
 /* ---- vehicles ---- */
 typedef struct {
     const char *name, *model, *wr, *wf; float mr, mf; float x0, x1, r, tw;       /* axles (rear, front), wheel radius, half track */
-    float M, h, L, W, H; float power, vmax, mu, drvF; int eng; int kind; float seat[4]; uint32_t paint;    /* kind 0 car, 1 trike, 2 two wheels, 3 tractor; seat x y z scale */
+    float M, h, L, W, H; float power, vmax, mu, drvF; int eng; int kind; float seat[4]; uint32_t paint; float sag, damp;    /* kind 0 car, 1 trike, 2 two wheels, 3 tractor; seat x y z scale */
 } VDef;
 enum { V_SALAM, V_AHMAD, V_WANIT, V_SEDAN, V_SUV, V_MINIBUS, V_EV, V_MUSCLE, V_COUPE, V_SUPER, V_COMPACT, V_TRUCK, V_STUTA, V_MOTO, V_TRACTOR, V_TAXI, V_POLICE, NVD };
 extern const VDef vdef[NVD];
@@ -67,7 +67,7 @@ typedef struct { int on, kind, c, r, k, dir; float x, y, z, ry, v, ph, down, tal
 extern Ped ped[MAXP]; void ped_tick(float dt); void ped_draw(v3 eye); void hero_tick(int i, float dt); void hero_draw(int i);
 void focus_point(int i, float *x, float *z, float *vx, float *vz);
 /* ---- jobs, police ---- */
-void jobs_init(void); void jobs_tick(float dt); void jobs_draw(void); int job_near(int i); void job_start(int j, int who); void job_cancel(void); void job_hud(void);
+void jobs_init(void); void jobs_tick(float dt); void jobs_draw(void); int job_near(int i); void job_start(int j, int who); void job_cancel(void); void job_hud(int who, float oy); void job_retry(void); int job_need(int j); int job_lvl(int j); int job_next(int i); int job_aim(int i, float *x, float *z); int car_need(int def); int car_price(int def); extern int car_own, retry_j; extern float retry_t; extern unsigned char job_wins[16];
 extern int job_on, job_done_mask, jobs_count; extern float job_time; extern int money; extern float wanted; const char *job_name(int j); const char *job_brief(int j); int job_target(float *x, float *z); int job_marker(int j, float *x, float *z); int job_pay(int j); void offence(float k, int who);
 void toast(const char *fmt, ...); void saybubble(const char *who, const char *s);
 extern float day_t, city_time; float night_amount(void); extern const char *pname[2]; extern const uint32_t pcol[2];

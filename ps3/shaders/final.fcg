@@ -1,0 +1,2 @@
+// the finished 3D picture (two samples across each pixel) under the game's own overlay
+void main(float2 t:TEXCOORD0, uniform sampler2D sA:TEXUNIT0, uniform sampler2D sU:TEXUNIT1, out float4 oC:COLOR) { float4 u = tex2D(sU, t); float2 q = float2(t) - .5; float3 c = tex2D(sA, t).rgb * (1 - dot(q, q) * .10); oC = float4(c * (1 - u.a) + u.rgb, 1); }

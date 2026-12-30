@@ -1,0 +1,46 @@
+// uK0: uv scale, frame blend, position scale, wind amount      uK1: rough, bump, emission, world uv switch
+// uK2: second uv scale, wind time, metal, dust                  uK3: tint rgb, opacity
+struct O { float4 p:POSITION; float4 t0:TEXCOORD0, t1:TEXCOORD1, t2:TEXCOORD2, t3:TEXCOORD3, t4:TEXCOORD4, t5:TEXCOORD5, t6:TEXCOORD6, t7:TEXCOORD7; };
+O main(float4 aP4:ATTR0, float4 aN:ATTR2, float4 aC:ATTR3, float2 aT:ATTR8, float3 aP2:ATTR9, float4 aN2:ATTR10,
+  uniform float4x4 uVP, uniform float4 uM[3], uniform float4 uK0, uniform float4 uK1, uniform float4 uK2, uniform float4 uK3,
+  uniform float4 uEye /* xyz, sky gain */, uniform float4 uSun, uniform float4 uSunC, uniform float4 uGnd, uniform float4 uFogC, uniform float4 uFogP /* density, height, low density, low height */, uniform float4 uFogQ /* low level, time */,
+  uniform float4 uSH[7], uniform float4 uSM0[3], uniform float4 uSM1[3]
+#ifdef OCC
+  , uniform float4 uOM[12], uniform float4 uOH[4]
+#endif
+#ifdef LIGHTS
+  , uniform float4 uLP[8], uniform float4 uLC[8], uniform float4 uLD[8]
+#endif
+  ) {
+  O o; float3 aP = aP4.xyz; aN.w *= aP4.w;      // packed frames have no fourth normal value; their fourth position value is 0
+  float4 lp = float4(lerp(aP, aP2, uK0.y) * uK0.z, 1); float3 w = float3(dot(uM[0], lp), dot(uM[1], lp), dot(uM[2], lp));
+  float k = aN.w * uK0.w, ph = dot(w.xz, float2(.35, .21)); w.x += k * (sin(uK2.y * 1.7 + ph) * .6 + sin(uK2.y * 4.1 + ph * 2.3) * .25); w.z += k * sin(uK2.y * 1.3 + ph * 1.7) * .35;
+  float3 ln = lerp(aN.xyz, aN2.xyz, uK0.y); float3 n = normalize(float3(dot(uM[0].xyz, ln), dot(uM[1].xyz, ln), dot(uM[2].xyz, ln)));
+  o.p = mul(uVP, float4(w, 1));
+  float3 v = uEye.xyz - w; float d = length(v); float3 r = -v / d;
+  float2 uv = lerp(aT, w.xz, uK1.w); o.t0 = float4(uv * uK0.x, w.xz * uK2.x);
+  float3 cv = aC.rgb * aC.rgb; float ao = aC.a;
+  // contact shade under the vehicles
+#ifdef OCC
+  float occ = 1; for (int i = 0; i < 4; i++) { float4 wp = float4(w, 1); float3 q = float3(dot(uOM[i * 3], wp), dot(uOM[i * 3 + 1], wp), dot(uOM[i * 3 + 2], wp)); float4 h = uOH[i]; float2 dd = abs(q.xz) - h.xy; float m = length(max(dd, 0)); float kk = .5 * (1 - m / sqrt(m * m + h.w * h.w * .25)) * step(q.y, h.z + .12) * saturate(n.y * .5 + .6); occ *= 1 - kk * .8; }
+  ao *= occ;
+#endif
+  // sky light
+  float4 n1 = float4(n, 1), n2 = float4(n.x * n.y, n.y * n.z, n.x * n.z, n.y * n.y); float3 a = float3(dot(uSH[0], n1), dot(uSH[1], n1), dot(uSH[2], n1)) + float3(dot(uSH[3], n2), dot(uSH[4], n2), dot(uSH[5], n2)) + uSH[6].xyz * (n.x * n.x - n.z * n.z);
+  a = max(a, 0); a = lerp(a, dot(a, float3(.2126, .7152, .0722)).xxx, .4) * 1.12 + uGnd.rgb * max(0, .3 - n.y * .5) * .5;
+#ifdef LIGHTS
+  for (int j = 0; j < 8; j++) { float3 L = uLP[j].xyz - w; float d2 = dot(L, L); L *= rsqrt(d2); float at = saturate(1 - d2 * uLP[j].w); at = at * at / (d2 * .12 + 1); at *= smoothstep(uLD[j].w, uLD[j].w + .12, dot(-L, uLD[j].xyz)); a += uLC[j].rgb * at * saturate(dot(n, L) * .85 + .15) / max(ao, .3); }
+#endif
+  // haze
+  float dy = r.y * d; float2 hk = uFogP.yw, y0 = clamp(float2(max(uEye.y, -40), uEye.y - uFogQ.x) / hk, -2, 30), t = dy / hk; t = t + (abs(t) < .001 ? .002 : 0); float2 od = uFogP.xz * exp(-y0) * d * (1 - exp(-max(t, -20))) / t; float f = saturate(1 - exp(-od.x - od.y));
+  float sg = pow(max(dot(r, uSun.xyz), 0), 8);
+  o.t1 = float4(n, ao); o.t2 = float4(v, 1 - f);
+  float nl = saturate(dot(n, uSun.xyz));
+  float3 b0 = w + n * (.01 + uSun.w * (.6 + 1.4 * (1 - nl))), b1 = w + n * (.01 + uSunC.w * (.6 + 1.4 * (1 - nl)));
+  o.t3 = float4(dot(uSM0[0], float4(b0, 1)), dot(uSM0[1], float4(b0, 1)), dot(uSM0[2], float4(b0, 1)), uK1.x);
+  o.t4 = float4(dot(uSM1[0], float4(b1, 1)), dot(uSM1[1], float4(b1, 1)), dot(uSM1[2], float4(b1, 1)), uK1.y);
+  o.t5 = float4(a * ao, aN.w + uK2.z); o.t6 = float4(cv * uK3.rgb, uK3.a);
+  o.t7 = float4((uFogC.rgb + uSunC.rgb * .18 * sg) * f, uK1.z);
+  float dust = uK2.w * saturate(smoothstep(.95, .18, lp.y + .1) + max(n.y, 0) * .12); if (uK2.w > 0) o.t0.zw = float2(dust, 0);
+  return o;
+}

@@ -62,15 +62,18 @@ Model *r_model(const char *name) {
 /* ANM1: nv ni nparts nframes nclips scale; parts; clips; per vertex uv+colour; indices; frames of int16 position + int8 normal */
 static struct { char n[24]; Anim3 *a; } anc[24]; static int nanc;
 Anim3 *r_anim(const char *name) {
-    int i, k, n, nv, ni, np, nf, nc; char f[64]; uint8_t *b, *p, *st, *ix; Anim3 *a; Vtx *v; uint16_t *id; float sc; uint32_t u;
+    int i, k, n, nv, ni, np, nf, nc; char f[64]; uint8_t *b, *p, *st, *ix; Anim3 *a; FVtx *v; uint16_t *id; float sc, l2; uint32_t u;
     for (i = 0; i < nanc; i++) if (!strcmp(anc[i].n, name)) return anc[i].a;
     snprintf(f, sizeof f, "%s.anm", name); b = slurp(f, &n); if (!b || memcmp(b, "ANM1", 4)) { free(b); return 0; }
     nv = rd32(b + 4); ni = rd32(b + 8); np = rd32(b + 12); nf = rd32(b + 16); nc = rd32(b + 20); u = rd32(b + 24); memcpy(&sc, &u, 4); p = b + 28; a = calloc(1, sizeof *a); a->nparts = np > 8 ? 8 : np; a->nframes = nf; a->nclips = nc > 12 ? 12 : nc; a->fr = calloc(nf, sizeof(Mesh));
     for (i = 0; i < np; i++, p += 32) if (i < 8) { memcpy(a->part[i].name, p, 23); a->part[i].first = rd32(p + 24); a->part[i].count = rd32(p + 28); a->part[i].mtl = r_mtl(a->part[i].name); if (!strncmp(a->part[i].name, "face_", 5)) { Mtl *m = a->part[i].mtl; m->albedo = r_tex(a->part[i].name); m->rough = .52f; m->flags = MF_SKIN; m->tint[0] = m->tint[1] = m->tint[2] = 1; } }
     for (i = 0; i < nc; i++, p += 16) if (i < 12) { memcpy(a->clip[i].name, p, 7); a->clip[i].first = rd32(p + 8); a->clip[i].count = rd32(p + 12); }
-    st = p; ix = st + nv * 12; p = ix + ni * 2 + (ni & 1) * 2; v = malloc(nv * sizeof(Vtx)); id = malloc(ni * 2); for (i = 0; i < ni; i++) id[i] = ix[i * 2] | ix[i * 2 + 1] << 8;
-    for (i = 0; i < nv; i++) { u = rd32(st + i * 12); memcpy(&v[i].uv[0], &u, 4); u = rd32(st + i * 12 + 4); memcpy(&v[i].uv[1], &u, 4); memcpy(v[i].c, st + i * 12 + 8, 4); v[i].n[3] = 0; }
-    for (k = 0; k < nf; k++) { for (i = 0; i < nv; i++, p += 10) { int j; for (j = 0; j < 3; j++) { v[i].p[j] = (int16_t)(p[j * 2] | p[j * 2 + 1] << 8) * sc; v[i].n[j] = (int16_t)((int8_t)p[6 + j] * 258); } } a->fr[k] = r_mesh(v, nv, id, ni); }
+    st = p; ix = st + nv * 12; p = ix + ni * 2 + (ni & 1) * 2; v = malloc((size_t)nv * nf * sizeof(FVtx)); id = malloc(ni * 2); for (i = 0; i < ni; i++) id[i] = ix[i * 2] | ix[i * 2 + 1] << 8;
+    for (i = 0; i < nv * 12; i += 12) { u = rd32(st + i); memcpy(st + i, &u, 4); u = rd32(st + i + 4); memcpy(st + i + 4, &u, 4); }
+    for (k = 0; k < nf; k++) { int lo[3] = {99999, 99999, 99999}, hi[3] = {-99999, -99999, -99999}, j; Mesh *m = &a->fr[k];
+        for (i = 0; i < nv; i++, p += 10) { FVtx *q = &v[k * nv + i]; float l; int8_t *g = (int8_t *)p + 6; for (j = 0; j < 3; j++) { q->p[j] = (int16_t)(p[j * 2] | p[j * 2 + 1] << 8); if (q->p[j] < lo[j]) lo[j] = q->p[j]; if (q->p[j] > hi[j]) hi[j] = q->p[j]; } q->pad = 0; l = sqrtf(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) + 1e-6f; q->n = gpu_packn(g[0] / l, g[1] / l, g[2] / l); }
+        m->cx = (lo[0] + hi[0]) * .5f * sc; m->cy = (lo[1] + hi[1]) * .5f * sc; m->cz = (lo[2] + hi[2]) * .5f * sc; for (l2 = 0, j = 0; j < 3; j++) l2 += (float)(hi[j] - lo[j]) * (hi[j] - lo[j]); m->rad = .5f * sqrtf(l2) * sc; }
+    gpu_frames(a->fr, nf, st, nv, id, ni, v, sc);
     free(v); free(id); free(b); if (nanc < 24) { snprintf(anc[nanc].n, 24, "%s", name); anc[nanc++].a = a; } return a;
 }
 #define MAXITEMS 6000

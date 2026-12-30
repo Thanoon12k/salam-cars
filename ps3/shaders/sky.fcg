@@ -1,0 +1,5 @@
+#include "common.cgh"
+void main(float3 dd:TEXCOORD1, uniform sampler2D sK:TEXUNIT0, uniform float3 uSun, uniform float3 uSunC, uniform float3 uGnd, uniform float3 uFogC, uniform float4 uP, uniform float4 uRot /* rc rs, haze */, out float4 oC:COLOR) {
+  float3 d = normalize(dd), q = d; q.y = max(q.y, .004); q = normalize(q); float2 x = float2(q.x * uRot.x - q.z * uRot.y, q.x * uRot.y + q.z * uRot.x); float u = atan2(x.y, x.x) * .15915494; u = u < 0 ? u + 1 : u;
+  float3 c = pow(tex2Dlod(sK, float4(u, acos(q.y) * .63661977, 0, 0)).rgb, 2.2); c = c / (1 - min(c, .985)) * uP.z; c = lerp(uGnd, c, float(smoothstep(-.06, .02, d.y))); float s = saturate(dot(d, uSun)); c += uSunC * float((smoothstep(.99985, .99996, s) * 30 + pow(s, 900) * 1.2 + pow(s, 60) * .12) * step(-.02, d.y));
+  c = lerp(c, uFogC, float(exp(-max(d.y, 0) * 11) * uRot.z)); oC = float4(outc(c, uP), 1); }

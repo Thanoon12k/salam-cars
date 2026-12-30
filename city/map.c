@@ -28,6 +28,10 @@ static int onroad(float x, float z) {
 #define TRK 12
 static const float trk[TRK][2] = {{582, 432}, {604, 428}, {628, 410}, {660, 402}, {686, 424}, {690, 460}, {672, 492}, {684, 528}, {662, 556}, {626, 552}, {604, 524}, {612, 482}};
 static float trk_d(float x, float z) { int i; float m = 1e9f; for (i = 0; i < TRK; i++) { const float *a = trk[i], *b = trk[(i + 1) % TRK]; float ux = b[0] - a[0], uz = b[1] - a[1], t = ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz), dx, dz, d; t = CLAMP(t, 0, 1); dx = x - a[0] - ux * t; dz = z - a[1] - uz * t; d = dx * dx + dz * dz; if (d < m) m = d; } return sqrtf(m); }
+static float hill_h(float x, float z) { float d = fminf(fminf(x - 9 * BP - 6.6f, CW - 6.6f - x), fminf(z - 6 * BP - 6.6f, CD - 6.6f - z)); return .14f + s01((d - WALKW) / 22) * (5.2f + n2(x * .024f + 3, z * .024f) * 5.6f + n2(x * .06f, z * .06f) * 1.4f); }
+/* height of the dirt loop next to x, z: an even grade from corner to corner, level from side to side */
+static float trk_h(float x, float z) { static float nh[TRK]; static int ok; int i; float sw = 0, sh = 0; if (!ok) { float h[TRK]; for (i = 0; i < TRK; i++) h[i] = hill_h(trk[i][0], trk[i][1]); for (i = 0; i < TRK; i++) nh[i] = i ? (h[(i + TRK - 1) % TRK] + 2 * h[i] + h[(i + 1) % TRK]) * .25f : .14f; ok = 1; }
+    for (i = 0; i < TRK; i++) { const float *a = trk[i], *c = trk[(i + 1) % TRK]; float ux = c[0] - a[0], uz = c[1] - a[1], t = CLAMP(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz), 0, 1), dx = x - a[0] - ux * t, dz = z - a[1] - uz * t, w = dx * dx + dz * dz + .5f; w = 1 / (w * w); sw += w; sh += w * (nh[i] + (nh[(i + 1) % TRK] - nh[i]) * t); } return sh / sw; }
 static float deck_y(float x) { float u = (x - RIVER * BP - 6.6f) / (BP - 13.2f); return u <= 0 || u >= 1 ? 0 : 1.15f * (1 - cosf(u * 2 * PI)); }
 static int raw_bank;      /* while the banks are built: ignore the bridge decks */
 float ground(float x, float z, int *surf) {
@@ -43,7 +47,7 @@ float ground(float x, float z, int *surf) {
     c = CLAMP((int)floorf(x / BP), 0, NC - 1); r = CLAMP((int)floorf(z / BP), 0, NR - 1);
     if (cellat(c, r) == 'D') {
         float d = fminf(fminf(x - 9 * BP - 6.6f, CW - 6.6f - x), fminf(z - 6 * BP - 6.6f, CD - 6.6f - z)), m = s01((d - WALKW) / 22), t = trk_d(x, z); if (d < WALKW) { *surf = SF_PAVE; return .14f; }
-        *surf = t < 3.2f + n2(x * .5f, z * .5f) * .5f ? SF_DIRT : SF_GRASS; return .14f + m * (5.2f + n2(x * .024f + 3, z * .024f) * 5.6f + n2(x * .06f, z * .06f) * 1.4f + (t < 3.4f ? 0 : n2(x * .22f, z * .22f) * .22f * s01((t - 3.4f) / 3)));
+        *surf = t < 3.2f + n2(x * .5f, z * .5f) * .5f ? SF_DIRT : SF_GRASS; { float y = .14f + m * (5.2f + n2(x * .024f + 3, z * .024f) * 5.6f + n2(x * .06f, z * .06f) * 1.4f + (t < 3.4f ? 0 : n2(x * .22f, z * .22f) * .22f * s01((t - 3.4f) / 3))), w = s01((t - 2.6f) / 14); return w >= 1 ? y : y * w + fminf(trk_h(x, z), .14f + (d - WALKW) * .15f) * (1 - w); }
     }
     { float w; int cc = (int)floorf(x / BP + .5f), rr = (int)floorf(z / BP + .5f); w = fminf(fabsf(x - cc * BP) - hwv(cc, r), fabsf(z - rr * BP) - hwh(rr, c)); *surf = w < WALKW ? SF_PAVE : cellat(c, r) == 'F' || cellat(c, r) == 'G' || cellat(c, r) == 'S' ? SF_GRASS : SF_DIRT; }
     return .14f;
@@ -264,10 +268,10 @@ void nearest_road(float x, float z, float *rx, float *rz, float *ry) { float bes
 /* named spots */
 #define AT(c, dx, r, dz) (c) * BP + (dx), (r) * BP + (dz)
 const Place places[] = {
-    {"home", "بيت سلام", AT(1, 32, 1, 2.7f), 0}, {"rest", "مطعم أم النخيل", AT(5, -4.2f, 2, 40), PI / 2}, {"noor", "بيت أم نور", AT(0, 34, 4, -4.2f), 0}, {"kebab", "كباب الجسر", AT(5, -4.2f, 3, 40), PI / 2}, {"guests", "بيت الخطار", AT(8, 34, 1, 2.4f), 0},
+    {"home", "بيت سلام", AT(1, 32, 1, 2.7f), 0}, {"rest", "مطعم أم النخيل", AT(5, -4.2f, 2, 40), -PI / 2}, {"noor", "بيت أم نور", AT(0, 34, 4, -4.2f), 0}, {"kebab", "كباب الجسر", AT(5, -4.2f, 3, 40), -PI / 2}, {"guests", "بيت الخطار", AT(8, 34, 1, 2.4f), 0},
     {"cabs", "موقف التكسي", AT(3, 4.2f, 3, 30), PI / 2}, {"school", "المدرسة", AT(6, 32, 3, -2.4f), PI}, {"clinic", "المركز الصحي", AT(6, 32, 8, -2.4f), PI}, {"post", "دائرة البريد", AT(4, 32, 5, -2.2f), PI}, {"garage", "كراج أم النخيل", AT(1, 32, 7, -2.2f), PI},
-    {"souq", "سوگ أم النخيل", AT(2, 32, 4, 4.2f), 0}, {"alwa", "العلوة", AT(1, 40, 8, 2.2f), 0}, {"pitch", "ملعب المحلة", AT(7, 32, 2, -4.2f), PI}, {"mosque", "الجامع", AT(3, 32, 3, -2.2f), PI}, {"fuel", "البانزينخانة", AT(8, 32, 5, -2.2f), PI}, {"corn", "الكورنيش", AT(5, -4.2f, 0, 34), PI / 2},
-    {"east", "كورنيش الصوب الثاني", AT(6, 4.2f, 5, 30), -PI / 2}, {"new1", "بيت أبو سيف", AT(7, 34, 5, 2.2f), 0}, {"new2", "بيت الجيران الجديد", AT(8, 34, 7, 2.2f), 0}, {"farm", "البستان", AT(9, 4.2f, 1, 30), -PI / 2}, {"hills", "مدخل التلال", AT(9, 4.2f, 6, 40), -PI / 2}, {"big", "سوگ الصوب الثاني", AT(7, 32, 6, 4.2f), 0}, {"park", "الحديقة", AT(2, 32, 0, 4.2f), 0}, {"stuck", "الشارع العام", AT(3, 32, 9, -4.2f), PI}, {"sherbet", "أبو الشربت", AT(3, 32, 4, 4.2f), 0}, {"police", "المرور", AT(4, 32, 4, 4.2f), 0},
+    {"souq", "سوگ أم النخيل", AT(2, 32, 4, 4.2f), 0}, {"alwa", "العلوة", AT(1, 40, 8, 2.2f), 0}, {"pitch", "ملعب المحلة", AT(7, 32, 2, -4.2f), PI}, {"mosque", "الجامع", AT(3, 32, 3, -2.2f), PI}, {"fuel", "البانزينخانة", AT(8, 32, 5, -2.2f), PI}, {"corn", "الكورنيش", AT(5, -4.2f, 0, 34), -PI / 2},
+    {"east", "كورنيش الصوب الثاني", AT(6, 4.2f, 5, 30), PI / 2}, {"new1", "بيت أبو سيف", AT(7, 34, 5, 2.2f), 0}, {"new2", "بيت الجيران الجديد", AT(8, 34, 7, 2.2f), 0}, {"farm", "البستان", AT(9, 4.2f, 1, 30), PI / 2}, {"hills", "مدخل التلال", AT(9, 4.2f, 6, 40), PI / 2}, {"big", "سوگ الصوب الثاني", AT(7, 32, 6, 4.2f), 0}, {"park", "الحديقة", AT(2, 32, 0, 4.2f), 0}, {"stuck", "الشارع العام", AT(3, 32, 9, -4.2f), PI}, {"sherbet", "أبو الشربت", AT(3, 32, 4, 4.2f), 0}, {"police", "المرور", AT(4, 32, 4, 4.2f), 0},
 };
 const int nplaces = sizeof places / sizeof *places;
 const Place *place(const char *id) { int i; for (i = 0; i < nplaces; i++) if (!strcmp(places[i].id, id)) return &places[i]; return &places[0]; }

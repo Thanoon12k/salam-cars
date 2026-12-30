@@ -1,0 +1,1 @@
+void main(float3 aP:ATTR0, uniform float4 uR[3], out float4 o:POSITION, out float2 t:TEXCOORD0, out float3 d:TEXCOORD1) { o = float4(aP.xy, aP.z, 1); t = float2(aP.x * .5 + .5, .5 - aP.y * .5); d = uR[2].xyz + uR[0].xyz * aP.x + uR[1].xyz * aP.y; }

@@ -139,7 +139,7 @@ static void hud(int i, float x, float y, float w, float h, int full) {
 static void keys(int who, float cx, float y) { g_btn_player = who; if (nplayers > 1) { hintat(cx, y, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن"); g_btn_player = 0; return; } hintat(cx, y - 48, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن   \x09 استراحة"); hintat(cx, y, "بالهوا: \x08 و \x07 يميلون السيارة"); g_btn_player = 0; }
 static void tags(void) { float x[2], y[2]; int i; for (i = 0; i < 2; i++) { Player *p = &P[i]; if (!draw_project(p->b.x, p->b.y + cars[p->car].heady + .55f, i ? -1.35f : 1.35f, &x[i], &y[i])) return; } if (fabsf(x[0] - x[1]) < 90 && fabsf(y[0] - y[1]) < 30) y[y[1] < y[0]] -= 30; for (i = 0; i < 2; i++) g_texto(x[i], y[i], 24, PC[P[i].who], INK, A_CENTER, PN[P[i].who]); }
 static void draw_play(void) {
-    int i, help = st == S_PLAY && (game_time < (best[0] == 0 ? 15 : 5) || countdown > 0);
+    int i, help = st == S_PLAY && (game_time < (best[0] == 0 ? 22 : 5) || countdown > 0);
     if (nplayers == 1) { View v = mkview(0, 0, 0, 1280, 720); draw_world(&v, 0); hud(0, 64, 36, 1152, 648, 1); if (help) keys(0, 640, 662); }
     else if (shared_mix > .5f) { for (i = 0; i < 2; i++) { View v = mkview(i, 0, i * 361.f, 1280, 359); draw_world(&v, i); hud(i, 64, i ? 377 : 36, 1152, 306, 0); if (help) keys(i, 640, i ? 662 : 332); } g_rect(0, 359, 1280, 2, INK); }
     else {

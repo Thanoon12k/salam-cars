@@ -1,0 +1,4 @@
+void main(float3 aP:ATTR0, float4 aN:ATTR2, float2 aT:ATTR8, float3 aP2:ATTR9, uniform float4x4 uVP, uniform float4 uM[3], uniform float4 uK0, uniform float4 uK2, out float4 o:POSITION, out float2 t:TEXCOORD0) {
+  float4 lp = float4(lerp(aP, aP2, uK0.y) * uK0.z, 1); float3 w = float3(dot(uM[0], lp), dot(uM[1], lp), dot(uM[2], lp));
+  float k = aN.w * uK0.w, ph = dot(w.xz, float2(.35, .21)); w.x += k * (sin(uK2.y * 1.7 + ph) * .6 + sin(uK2.y * 4.1 + ph * 2.3) * .25); w.z += k * sin(uK2.y * 1.3 + ph * 1.7) * .35;
+  o = mul(uVP, float4(w, 1)); t = aT * uK0.x; }

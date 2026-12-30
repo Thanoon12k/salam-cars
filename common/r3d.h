@@ -35,7 +35,8 @@ v3 m_point(const M4 *m, v3 p); v3 m_dir(const M4 *m, v3 p); M4 m_inv_rigid(M4 m)
 #define MF_SKIN 2048     /* soft wrap lighting with a warm terminator */
 typedef struct { int id; int w, h; } Tex;
 typedef struct { Tex albedo, normal; float rough, uvscale; int flags; float tint[3]; float bump; Tex blend, blendn; float uv2; } Mtl;
-typedef struct { int vb, ib, nidx, nvtx; float cx, cy, cz, rad; void *gpu; } Mesh;
+typedef struct { int vb, ib, nidx, nvtx; float cx, cy, cz, rad; void *gpu; int off; float ps; } Mesh;   /* ps > 0: one packed animation frame at byte off, positions in steps of ps */
+typedef struct { int16_t p[3], pad; uint32_t n; } FVtx;   /* 12 bytes; n packed by gpu_packn */
 typedef struct { int mtl; int first, count; } Part3;
 typedef struct { Mesh mesh; int nparts; struct { char name[24]; Mtl *mtl; int first, count; } part[24]; } Model;
 typedef struct { char name[8]; int first, count; } Clip3;
@@ -87,6 +88,8 @@ int gpu_tex(int fmt /* 0 DXT1, 1 DXT5, +2 sRGB */, int w, int h, int mips, const
 void gpu_mesh_create(Mesh *m, const Vtx *v, int nv, const uint16_t *i, int ni);
 void gpu_mesh_update(Mesh *m, const Vtx *v, int nv, const uint16_t *i, int ni);
 void gpu_mesh_free(Mesh *m);
+uint32_t gpu_packn(float x, float y, float z);
+void gpu_frames(Mesh *fr, int nf, const uint8_t *st /* per vertex: float uv[2], uint8 c[4] */, int nv, const uint16_t *i, int ni, const FVtx *f, float ps);   /* all frames share uv, colour and indices */
 void gpu_frame_begin(int w, int h);
 void gpu_view(const View3 *v, const Item3 *it, int n);
 void gpu_frame_end(const uint32_t *ui, int uw, int uh);   /* composite premultiplied UI, present-ready */
