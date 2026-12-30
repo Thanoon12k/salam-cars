@@ -28,12 +28,13 @@ Tex r_tex(const char *name) {
 }
 static struct { char n[24]; Mtl m; } mc[160]; static int nmc;
 Mtl *r_mtl(const char *name) { int i; for (i = 0; i < nmc; i++) if (!strcmp(mc[i].n, name)) return &mc[i].m; if (nmc >= 160) return &mc[0].m; snprintf(mc[nmc].n, 24, "%s", name); { Mtl *m = &mc[nmc++].m; m->albedo = r_tex("white"); m->normal = r_tex("flat_n"); m->rough = .6f; m->uvscale = 1; m->tint[0] = m->tint[1] = m->tint[2] = .5f; m->bump = 0; return m; } }
+static Tex relief(const char *tex) { char t[40]; if (!strcmp(tex, "white")) return r_tex("flat_n"); snprintf(t, sizeof t, "%s_n", tex); return r_tex(t); }
 Mtl *r_mtl_def(const char *name, const char *tex, float uvs, float rough, int flags, float r, float g, float b) {
-    Mtl *m = r_mtl(name); char t[40]; m->uvscale = uvs; m->rough = rough; m->flags = flags; m->tint[0] = r; m->tint[1] = g; m->tint[2] = b;
-    if (tex) { m->albedo = r_tex(tex); snprintf(t, sizeof t, "%s_n", tex); if (!(flags & (MF_CUTOUT | MF_BLEND))) { if (strcmp(tex, "signs")) m->normal = r_tex(t); m->bump = 1; } } return m;
+    Mtl *m = r_mtl(name); m->uvscale = uvs; m->rough = rough; m->flags = flags; m->tint[0] = r; m->tint[1] = g; m->tint[2] = b;
+    if (tex) { m->albedo = r_tex(tex); if (!(flags & (MF_CUTOUT | MF_BLEND))) { if (strcmp(tex, "signs")) m->normal = relief(tex); m->bump = 1; } } return m;
 }
 void r_sky_aim(float az) { float t = atan2f(r_sky.sun.z, r_sky.sun.x) - az, c = cosf(t), n = sinf(t), x = r_sky.sun.x, z = r_sky.sun.z, c0 = r_sky.rc, s0 = r_sky.rs; r_sky.sun.x = x * c + z * n; r_sky.sun.z = -x * n + z * c; r_sky.rc = c0 * c - s0 * n; r_sky.rs = s0 * c + c0 * n; }
-Mtl *r_mtl_ground(const char *name, const char *base, float uv, const char *top, float uv2) { char f[40]; Mtl *m = r_mtl_def(name, base, uv, 1, MF_WORLDUV | MF_SPLAT, 1, 1, 1); m->blend = r_tex(top); snprintf(f, sizeof f, "%s_n", top); m->blendn = r_tex(f); m->uv2 = uv2; return m; }
+Mtl *r_mtl_ground(const char *name, const char *base, float uv, const char *top, float uv2) { Mtl *m = r_mtl_def(name, base, uv, 1, MF_WORLDUV | MF_SPLAT, 1, 1, 1); m->blend = r_tex(top); m->blendn = relief(top); m->uv2 = uv2; return m; }
 void r_sky_load(const char *name) {
     char f[64], *b, *p; int n, k = 0; snprintf(f, sizeof f, "sky_%s.txt", name); b = (char *)slurp(f, &n); if (!b) return;
     for (p = strtok(b, "\n"); p; p = strtok(0, "\n")) { v3 a; char w[16]; if (sscanf(p, "%15s %f %f %f", w, &a.x, &a.y, &a.z) == 4) { if (!strcmp(w, "sun")) r_sky.sun = vnorm(a); else if (!strcmp(w, "suncol")) r_sky.suncol = a; else if (!strcmp(w, "horizon")) r_sky.horizon = a; else if (!strcmp(w, "ground")) r_sky.ground = a; else if (!strcmp(w, "sh") && k < 9) r_sky.sh[k++] = a; } }

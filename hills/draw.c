@@ -170,7 +170,7 @@ static void set_sky(int st) {
 }
 void draw_init(void) {
     static const char *warm[] = {"palm1", "citrus", "coin", "jerry", "arch"}; int i; char n[8]; r_shared_mtls();
-    for (i = 0; i < NSTAGES; i++) { snprintf(n, sizeof n, "gr%d", i); mg[i] = r_mtl_ground(n, look[i].base, look[i].uvb, look[i].road, look[i].uvr); } mg[4]->normal = mg[4]->blendn = r_tex("flat_n"); mwater = r_mtl("water"); mpuff = r_mtl("puff");
+    for (i = 0; i < NSTAGES; i++) { snprintf(n, sizeof n, "gr%d", i); mg[i] = r_mtl_ground(n, look[i].base, look[i].uvb, look[i].road, look[i].uvr); } mwater = r_mtl("water"); mpuff = r_mtl("puff");
     for (i = 0; i < 5; i++) r_model(warm[i]); for (i = 0; i < 2; i++) r_model(vis[i].body); r_anim("salam_lo"); r_anim("ahmad_lo"); set_sky(0);
 }
 static void rect_px(View3 *q, float x, float y, float w, float h) { q->x = (int)(x * r_w / 1280 + .5f); q->y = (int)(y * r_h / 720 + .5f); q->w = (int)((x + w) * r_w / 1280 + .5f) - q->x; q->h = (int)((y + h) * r_h / 720 + .5f) - q->y; }
