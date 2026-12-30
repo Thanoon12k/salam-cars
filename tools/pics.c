@@ -5,7 +5,7 @@
 const char *game_title = "pics", *game_id = "pics"; int demo; void city_mtls(void); void game_loading(void) {} int game_wants_quit(void) { return 0; } void game_tick(void) {} void game_audio(float *a, int n) { memset(a, 0, n * 8); }
 void game_init(void) { draw_init(); }
 void game_draw(void) {
-    static int fr; int i; static const float at[5] = {96, 150, 210, 78, 120}; if (fr < 5) {
+    static int fr; int i; static const float at[5] = {96, 150, 210, 78, 66}; if (fr < 5) {
         View v; int k; sim_start(fr, MODE_SOLO, 1); game_time = 3; P[0].car = fr == 0 ? 0 : fr == 1 ? 4 : fr == 2 ? 7 : fr == 3 ? 5 : 8; sim_start(fr, MODE_SOLO, 1);
         P[0].b.x += at[fr]; P[0].b.y = terrain(P[0].b.x) + 1.0f; for (k = 0; k < 2; k++) { P[0].w[k].x += at[fr]; P[0].w[k].y = terrain(P[0].w[k].x) + cars[P[0].car].r[k]; } P[0].b.y = (P[0].w[0].y + P[0].w[1].y) / 2 - (WY(&cars[P[0].car], 0) + WY(&cars[P[0].car], 1)) / 2; P[0].b.a = atan2f(P[0].w[1].y - P[0].w[0].y, P[0].w[1].x - P[0].w[0].x);
         memset(&v, 0, sizeof v); v.vw = 1280; v.vh = 720; v.cx = 640; v.cy = 400; v.x = P[0].b.x + 1.2f; v.y = P[0].b.y + .4f; v.z = 88; draw_world(&v, 0);
