@@ -49,13 +49,13 @@ void main(float4 t0:TEXCOORD0, float4 t1:TEXCOORD1, float4 t2:TEXCOORD2, float4 
   float3 r = reflect(-v, n); float nv = 1 - saturate(dot(n, v)); float fe = nv * nv; fe *= fe * nv;
   float3 er = envdec(tex2Dlod(sE, float4(envuv(r, uRot), 0, rough * 5)).rgb) * uP.z; er = lerp(uGnd, er, saturate(r.y * (3 - rough * 2) + .5 + rough * .2)); er = lerp(er, dot(er, float3(.2126, .7152, .0722)).xxx, metal * .7) + metal * .10 * uP.z; float so = ao * bao / (1 + a * 1.5);
  #ifdef PAINT
-  so *= .35;
+  so *= .35; er = lerp(dot(er, float3(.2126, .7152, .0722)).xxx, er, .35);
  #endif
   c += er * (f0 + saturate(1 - rough - f0) * fe) * so;
 #endif
 #if defined(PAINT) || defined(GLASS)
  #ifdef PAINT
-  float3 ee = envdec(tex2Dlod(sE, float4(envuv(r, uRot), 0, .6)).rgb) * uP.z; float op = 1;
+  float3 ee = envdec(tex2Dlod(sE, float4(envuv(r, uRot), 0, .6)).rgb) * uP.z; float op = 1; ee = lerp(dot(ee, float3(.2126, .7152, .0722)).xxx, ee, .35);
  #else
   float3 ee = er; float coat = 1, op;
  #endif

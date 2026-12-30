@@ -1,110 +1,80 @@
-# Critic 04: colour and picture quality, round 1
+# الناقد 04: تناسق الألوان وراحة العين، الجولة الرابعة
 
-**Verdict:** the renderer is good. Cars still look toy-like because of torn lamps, milky glass, blue shadows and overexposure.
+انفحصت نسخة `snap6` باللعبتين: خمس مراحل التلال، والمدينة الساعة 6:30 و8 و10 و12 و18 و21، والقوائم، والشاشة المقسومة.
+القياس بنظام Lab: ‏C يعني قوة اللون، وh زاويته، وL الإضاءة.
 
-**Status**
-- I changed nothing in the repo. Others were editing it, so line numbers are from about 13:50.
-- Lighting values are tested in a private copy. Vehicle fixes come from measurements and renders; I did not rebuild any models.
-- Not reviewed: people, props, dirt bike up close, PS3.
+**الخلاصة:** الإضاءة والبشرة والظل زينة، وماكو أبيض محروگ. بس أكو كتابة تحت 4.5، ومرحلة وحدة وردية كلها، وخشب أحمر، وجدران خردلية. الحل كله بـ `fix.patch` ومجرب على الكمبيوتر.
 
-Files are in `/tmp/claude-0/s/815335916042/scratchpad/critic/`:
-- `lighting.patch` holds all of section 2. It applied and rendered on the 13:55 files: `patch -p1` from the repo root.
-- Pictures: `ab_current.png` (before/after), `stages.png`, `heroes.png`, `traffic.png`, `defects_a.png`, `defects_b.png`.
+## عيوب الجولة الأولى (اللون بس)
+- الأبيض المحروگ: **انحل**. أعلى نسبة 0.5% الساعة 6:30 يم الشمس، والباقي صفر.
+- الظل الأزرگ: **انحل**. الزفت بالظل `363A44`، بي زرگة خفيفة طبيعية (C7).
+- الليل مضوي مثل النهار: **انحل**.
+- شريط الأفق البيج: **انحل** بالمدينة. بالأهوار ظل الجو كله بني.
+- تباين الكتابة: **ما انحل كله**، شوف العيب 1.
+- عيوب شكل السيارات (اللمبات والمرايا) صارت شغل الناقد 05.
 
-## 1. Vehicles
-`carlist.py`:
-1. **Rebake everything except muscle, coupe and super.** The other models predate the new `loft()` caps and still show dark star streaks on their tails.
-2. **Lamps wrap past the flat face and tear:**
-   - minibus tail (46): z .64–.78, y .76–1.06
-   - suv tail (41): z .68–.82, y .78–1.04
-   - wanit tail (25): z .66–.79, y .64–.93
-   - salam (7): headlamp z .40–.60, indicator .612–.672
-   - ev: lamp (51) .80→.70, tail bar (52) ±.73
-   - muscle: headlamp (56) .88/.90→.80, tail bars (57) `.62/.67`→`.58/.63`
-   - coupe (65): headlamp .84→.74, tail .86→.80
-3. **Originality risk:** the muscle's three vertical tail bars plus three fender gills suggest a real car. Use one horizontal lamp and no gills. Never pair a green tractor body with yellow rims.
-4. The muscle bonnet scoop hovers; sink it .03. The super has a shredded patch below its headlamps.
-5. The minibus has no passenger seats. Add benches at x .1 and −.7.
-6. Adjoining doors show a double shut line. Give both the same x (salam −.035, ahmad −.055, sedan −.015).
+## العيوب المفتوحة بـ snap6، من الأهم
 
-`cars.py`:
-- 303: reflector bowls poke through the lens: `q.x+s*.012`→`q.x-s*.006`. Lens (304) `.016`→`.022`.
-- 305: stacked lamps are buried: indicator offset `.006`→`.018`.
-- 323: bumper side returns gap at the corners. Sweep one continuous strip.
-- 243: wipers cross mid-glass: `+.05/+.14`→`-.04/+.00`.
-- 221: pillars too thick: `.075`→`.045`, `.085`→`.05`.
-- 280: mirrors float: `+.1`→`+.05`.
-- 277: wheel liner `wr*1.2`→`wr*1.14`.
-- 156: steel wheels clip to white: `"white"`→`"alloy"`.
-- 265: `sill+.03`→`sill+.004`. 278: exhaust `L0+.12`→`L0+.20`.
+1. **كتابة تحت 4.5 إلى 1 (المدينة)**
+   - الفلوس الذهبية فوگ لافتة بيضة: انقاست 4.2. الصورة `a/s3.png`.
+   - اسم الشغلة المقفولة 3.4، وشرط فتحها 4.1.
+   - الوقت الأحمر من يخلص 2.0، و"السيارة تعبانة" 2.4 (محسوبات فوگ خلفية بيضة).
+   - `city/main.c` سطر 97 و101 و105: ‏`ALPHA(INK, 175)` تصير `215`.
+   - سطر 97: ‏`RGB(236, 120, 80)` تصير `RGB(255, 150, 124)`.
+   - سطر 118: ‏`ALPHA(WH, 110)` و`130` يصيرن `170`. سطر 84: ‏`90` تصير `140`.
+   - `city/jobs.c` سطر 111: ‏`170` تصير `215`. سطر 113: ‏`RGB(240, 100, 70)` تصير `RGB(255, 150, 124)`.
+   - بعد التعديل: الفلوس 6.9، والمقفولة 5.9، والأحمر 5.4.
 
-## 2. Lighting (`gpu_gl.c`, `mtl.c`)
-- **Shadows too blue:** desaturate ambient 40%, then ×1.12. Shadowed asphalt goes from 242934 to 2A2D35.
-- **Shadow softness:** cascade 0 `.0011`→`.0024`, cascade 1 `.0009`→`.0014`.
-- **Glass:** alpha was fading its reflections; fixed. Lens `FFFFFF`→`20262A`, alpha .55→.15.
-- **Paint:** flake lobe `.16+.06*fl`→`.26+.08*fl`; extra sky reflection ×.35.
-- **Chrome:** `E8E8EA,.16`→`D6D4D0,.20`, with 70% desaturated reflections.
-- **Tail lens:** `B01010`→`7A0A0E`.
-- **Fog and horizon:** blend fog 50% with the sky near the horizon. This removes the flat beige band.
-- **SSAO:** faint bands on flat ground: `.012*-p.z*.12-.004`→`.006*-p.z-.010`.
-- **Vignette:** .38→.22.
-- **Skies:** `night` is lit like day, and `clear` makes undersides glow. The patch adds `r_sky_light(gain, sun, ground)`; call it after `r_sky_load`.
+2. **فوگ الغيم وردي كله**
+   - 95% من اللون بزاوية وحدة، والسما حايط وردي C29.
+   - `hills/draw.c` سطر 25: الضباب `F0A4C6` يصير `B2B8EE`، والتشبع `1.12` يصير `1.0`، والشمس `1.62, 1.06, .84`، وباقي القيم بالملف.
+   - بعد التعديل: سما بنفسجية هادية C20، والغيم وردي فاتح، والفوانيس تبين.
 
-## 3. Palette
-Paint renders about a stop brighter than its hex, so keep hexes dark.
+3. **خشب المدينة أحمر غامگ** (الشناشيل والرفوف والأبواب)
+   - `city/map.c` سطر 301: ‏`2.1f, 1.9f, 1.7f` تصير `1.6f, 2.05f, 2.6f`. صار بني خشب.
 
-**Heroes**
-- Salam `10545C`.
-- Ahmad `98501A`; redder oranges swallow the tail lamps. Give his lamps a chrome frame and black recess.
-- Lit tail lamps need emission around (3, .18, .12); unlit they go black at night.
+4. **بيوت خردلية فاقعة** جنب رصيف أصفر وتكسي أصفر
+   - C45 بالشمس. السبب صورة `plaster2`.
+   - `common/mtl.c` سطر 14: صبغة `plaster2` من `1, 1, 1` إلى `.92f, 1, 1.75f`. صارت C35 ولون جص.
 
-**Traffic** (white and taxi rendered; the rest darkened from tests that came out too bright)
+5. **الخارطة الصغيرة تلمع بالليل**
+   - إضاءتها L83 والشارع L24. تعب العين بالسهرة الطويلة.
+   - `city/main.c` سطر 92: طبقة `ALPHA(INK, 140 * night)` بعد `mapbase`. صارت L45، والسهم والطريق ظلوا واضحين.
 
-| Colour | Hex | Share |
-|---|---|---|
-| white | C9C7BF | 34% |
-| silver | 7E8285 | 18% |
-| grey | 484C50 | 12% |
-| taxi yellow | C4820C | 11% |
-| black | 26282C | 7% |
-| beige | 7A6C52 | 6% |
-| navy | 1B3147 | 5% |
-| dark red | 571816 | 4% |
-| green | 3C4A3E | 3% |
+6. **الأهوار بنية كلها**
+   - الماي بني `786846`، و89% من اللون بزاوية وحدة.
+   - `hills/draw.c` سطر 24: سما `golden` بدل `sunset`، والضباب `.0050` يصير `.0036` ولونه `E0BE9E`. الماي صار أزرگ والگصب ذهبي.
 
-**Others** (not rendered): wanit C9C5B6, ev 5A7078, muscle and moto 571816, stuta 1E4468, tractor 6E2A1C with cream rims, buggy 5B5A34. Keep the super off taxi yellow.
+7. **البادية صفرة**
+   - الرمل h87 وC31، والسما رصاصية.
+   - `hills/draw.c` سطر 22: صبغة الرمل `FFF0E6` تصير `FFDEF0`، والضباب `F0D9B4` يصير `CFD6DE`. صار الرمل h76 وC27 والسما زرگة.
 
-**Grading** (all rendered with the patch, sky gain 1 except night)
+8. **بونيد سيارة أحمد وردي بالنهار** (شاشة البداية بالمدينة)
+   - زاويته h12، والبرتقالي لازم فوگ 40. السبب انعكاس السما.
+   - `platform/gpu_gl.c` سطر 70 و71: انعكاس الصبغ ياخذ 35% بس من لون السما. صار h46.
+   - نفس التعديل بـ `ps3/shaders/lit.fcg` سطر 52 و58.
 
-| Scene | Sky | Exp | Sat | Fog density/height | Fog | Sun | Ground |
-|---|---|---|---|---|---|---|---|
-| Orchards | clear | .85 | .95 | .0022/22 | DFE8DF | 2.55,2.30,1.90 | .10,.13,.05 |
-| Dunes | clear | .66 | .92 | .0026/35 | F0D9B4 | 2.60,2.20,1.65 | .42,.33,.20 |
-| Snow | snow | .62 | .92 | .0030/45 | D2E1F2 | 2.45,2.30,2.10 | .75,.78,.82 |
-| Marshes | sunset | 1.30 | 1.0 | .0050/9 | E3BD87 | 2.42,1.41,.60 | .12,.10,.07 |
-| Dreamy | pink | 1.45 | 1.0 | .0060/14 | D6B4B1 | 1.36,.93,.75 | .10,.13,.06 |
-| City day | day | .82 | .95 | .0022/60 | D3D2CA | 2.25,2.10,1.75 | .16,.155,.15 |
-| City sunset | sunset | .95 | 1.0 | .0035/40 | E0AE82 | 2.60,1.25,.45 | same |
-| City night | night, gain .09 | 1.0 | .90 | .0030/40 | 2A3550 | .09,.13,.22 | same |
+9. **بضاعة السوگ والمظلات ألوان صافية جنب بعض**
+   - `city/map.c` سطر 153 و171 و195: كل لون انسحب نحو رمادي دافي بنفس إضاءته. المرطبانات C36 صارت C28.
 
-- Marshes use `sunset` because `golden` looks blue-white.
-- Tint grass ×(.80,1,.70) and dunes ×(1.05,.94,.90).
-- Street lamps: (8,6,3.8).
+10. **عشب البساتين** أصفر أخضر زايد شوية. `hills/draw.c` سطر 21: ‏`CCFFB3` تصير `D8F6C4`.
 
-**HUD:** panel `0E1A20` at 80% (88% over snow). Text F4F1E8, secondary B9C4C6, coins F0B94C, Salam 5CC4C9, Ahmad F0913E, good 8FD08A, danger FF7A68. Over white, Ahmad's orange and danger fall to about 3.8:1, so use them only for icons or large text.
+## الشروط على snap6
+- [x] سيارة سلام وسيارة أحمد تتميزن فوراً: زينة بالمراحل الخمسة وبالمدينة، والليل أصعب شي بس تبين.
+- [ ] لوحة وحدة متناسقة: الغيم والأهوار والخشب والجدران ما زبطن.
+- [ ] ماكو لون يتعب العين: الخارطة بالليل، والوردي، والخردلي.
+- [ ] تباين 4.5: العيب 1.
 
-## 4. Ten cheap details
-1. Dark contact blob under each tyre; sink wheels .015.
-2. Real plate text: Arabic digits, invented city. Truck, stuta and moto plates are blank.
-3. Dust on lower paint: `r_env.dust` = .48,.32,.23, amount .35.
-4. Fuel flap and aerial.
-5. Ribbed tail lenses.
-6. Oil stains, patches and tyre marks; these also hide the 2 m asphalt repeat.
-7. Driver silhouettes.
-8. Dashboard cloth, prayer beads, tissue box.
-9. Mismatched door or missing hubcap on 1 traffic car in 8.
-10. Sagging overhead wires, roof water tanks, painted kerbs.
+## الملفات
+- المجلد: `/tmp/claude-0/s/815335916042/scratchpad/r3/04/`
+- `fix.patch` ينطبق نظيف على snap6 بـ `patch -p1`، والبناء بلا أخطاء.
+- `new_assets/thumb0.img` لحد `thumb4.img` صور المراحل بالألوان الجديدة، تروح لـ `assets/`.
+- قبل: `a/m1.png` لحد `a/m7.png`. بعد: `f/n2.png` لحد `f/n7.png`.
+- **ما انفحص:** صورة جهاز PS3 نفسه. مظلل الصبغ انبنى والفحص طلع 0 مشاكل، وزاد من 233 إلى 245 أمر، بس ما شفته يشتغل.
 
-**Order:** apply the patch, set grading, fix lamps, rebake, then send me new renders.
+## تفاصيل تحسّن الشغل
+1. اللافتات البنفسجية جنب الحمرة والخضرة قوية. خففوها بـ `tools/signs.py`.
+2. أصفر الرصيف `CBA32C` بـ `city/map.c` سطر 237 يصير `B89A48`.
+3. شارع بيت سلام بالليل غامگ هواية (L9 يم السيارات). عمود ضوة واحد يكفي.
 
 القرار: مرفوض
