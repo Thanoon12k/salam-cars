@@ -42,7 +42,7 @@ void ped_tick(float dt) {
 }
 void ped_draw(v3 eye) {
     int i; for (i = 0; i < MAXP; i++) { const Ped *p = &ped[i]; float D, a; M4 m; const char *clip = "walk"; float t = p->ph; if (!p->on) continue; D = hypotf(p->x - eye.x, p->z - eye.z); if (D > 105) continue; a = p->ry; if (p->down > 0) { clip = "lie"; t = 0; } else if (p->flee > 0) clip = "run"; else if (p->talk > 0 && p->say) { int j, n = 0; float b = 1e9f; clip = "talk"; for (j = 0; j < nplay; j++) { float q = hypotf(hero[j].x - p->x, hero[j].z - p->z); if (q < b) { b = q; n = j; } } if (b < 5) a = atan2f(-(hero[n].z - p->z), hero[n].x - p->x); else clip = "walk"; } else if (p->cross) { clip = p->chat && p->rest > 0 ? "talk" : "idle"; t = city_time * (p->chat ? .45f : .22f + p->phase * .008f) + p->phase; }
-        m = m_mul(m_trans(p->x, p->y, p->z), m_roty(a)); r_draw_anim(r_anim(D > r_lod * .8f ? PF[p->kind] : PM[p->kind]), clip, t, 1, &m, ~0u); }
+        m = m_mul(m_trans(p->x, p->y, p->z), m_roty(a)); r_draw_anim(r_anim(D > r_lod * .8f ? PF[p->kind] : PM[p->kind]), clip, t, 1, &m, ~0u); if (D < 25 && p->down <= 0) { Body3 *b = r_body_add(D); if (b) b->x = p->x, b->y = p->y, b->z = p->z, b->h = 1.7f; } }
 }
 /* ---- the two heroes ---- */
 static float key(int i, int b) { return pads[i].pressed & BIT(b) ? 1 : 0; }
@@ -74,4 +74,4 @@ void hero_tick(int i, float dt) {
     if (key(i, B_SQ) && h->cool <= 0) { float d; int seat = 0; Veh *v = nearest_veh(h, &d, &seat); if (v && !v->keep && !seat && car_price(v->def)) { h->cool = .4f; if (rep < car_need(v->def)) toast("نحتاج سمعة %d بالأول حتى نشتري", car_need(v->def)); else if (money < car_price(v->def)) toast("تنقصنا %s دينار", cash(car_price(v->def) - money)); else { extern int save_ask; money -= car_price(v->def); car_own |= 1 << v->def; v->keep = 1; save_ask = 1; snd_play(SFX_CASH, 1, 0); toast("مبروك! صار عندنا %s", vdef[v->def].name); return; } snd_play(SFX_BACK, .7f, 0); } }
     if (key(i, B_O) && h->cool <= 0) { Ped *b = 0; float bd = 3.2f; for (k = 0; k < MAXP; k++) if (ped[k].on && ped[k].down <= 0) { float d = hypotf(ped[k].x - h->x, ped[k].z - h->z); if (d < bd) { bd = d; b = &ped[k]; } } if (b) { b->say = talk[rand() % 20]; b->talk = 3.2f; h->say = 1.2f; h->ry = atan2f(-(b->z - h->z), b->x - h->x); h->cool = .4f; snd_play(SFX_CLICK, .5f, 0); } }
 }
-void hero_draw(int i) { const Hero *h = &hero[i]; M4 m; if (h->car) return; m = m_mul(m_trans(h->x, h->y, h->z), m_roty(h->ry)); r_draw_anim(r_anim(i ? "ahmad" : "salam"), h->act > 0 ? "lie" : h->clip ? h->clip : "idle", h->ph, 1, &m, ~0u); }
+void hero_draw(int i) { const Hero *h = &hero[i]; M4 m; if (h->car) return; m = m_mul(m_trans(h->x, h->y, h->z), m_roty(h->ry)); r_draw_anim(r_anim(i ? "ahmad" : "salam"), h->act > 0 ? "lie" : h->clip ? h->clip : "idle", h->ph, 1, &m, ~0u); if (h->act <= 0) { Body3 *b = r_body_add(0); if (b) b->x = h->x, b->y = h->y, b->z = h->z, b->h = 1.74f; } }

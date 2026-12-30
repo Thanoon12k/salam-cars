@@ -144,7 +144,7 @@ static void hero(int who, const char *clip, float t, int loop, const M4 *m, int 
 /* one car: body matrix, wheel centres in body space and wheel angles */
 static void car3(int c, int who, const M4 *body, const float wx[2], const float wy[2], const float wa[2], float steer, int driver, int pass, int hi, float bobx, float boby) {
     const Vis *V_ = &vis[c]; int i, s; uint32_t pc = V_->paint; const CarDef *d = &cars[c]; r_draw_model(r_model(V_->body), body, pc);
-    if (r_nocc < 4) { Occ3 *o = &r_occ[r_nocc++]; float x0 = 9, x1 = -9; for (i = 0; i < d->nh; i++) { float x = d->hull[i * 2] + d->cx; if (x < x0) x0 = x; if (x > x1) x1 = x; } o->inv = m_inv_rigid(m_mul(*body, m_trans((x0 + x1) / 2, 0, 0))); o->hl = (x1 - x0) / 2 * .97f; o->hw = V_->zr > .3f ? V_->zr + .06f : .16f; o->clear = .22f; o->top = d->heady + d->cy - .14f; }
+    Occ3 *o = r_occ_add(0); if (o) { float x0 = 9, x1 = -9; for (i = 0; i < d->nh; i++) { float x = d->hull[i * 2] + d->cx; if (x < x0) x0 = x; if (x > x1) x1 = x; } o->inv = m_inv_rigid(m_mul(*body, m_trans((x0 + x1) / 2, 0, 0))); o->hl = (x1 - x0) / 2 * .97f; o->hw = V_->zr > .3f ? V_->zr + .06f : .16f; o->clear = .22f; o->top = d->heady + d->cy - .14f; }
     for (i = 0; i < 2; i++) for (s = -1; s <= 1; s += 2) { float z = i ? V_->zf : V_->zr, k = d->r[i] / (i ? V_->mf : V_->mr); M4 w; if (z == 0 && s < 0) continue; w = m_mul(*body, m_mul(m_trans(wx[i], wy[i], s * z), m_mul(m_rotz(wa[i]), m_mul(m_roty(s > 0 ? 0 : PI), m_scale(k, k, k))))); r_draw_model(r_model(i ? V_->wf : V_->wr), &w, ~0u); }
     for (i = 0; i < 2; i++) if (i ? pass : driver) { float z = V_->sz * (i ? 1 : -1); M4 m; if (i && V_->sz == 0) continue; m = m_mul(*body, m_mul(m_trans(V_->sx + bobx * .25f, V_->sy + boby * .2f, z), m_mul(m_rotz(V_->lean - bobx * .5f), m_scale(V_->sc, V_->sc, V_->sc)))); hero(i ? !who : who, i ? "sit" : V_->clip, steer, 0, &m, hi); }
 }
@@ -167,7 +167,7 @@ static v3 lin(uint32_t c) { return V(powf((c >> 16 & 255) / 255.f, 2.2f), powf((
 static void set_sky(int st) {
     const Look *L = &look[st]; if (cur_sky != st) { int k; cur_sky = st; for (k = 0; k < 9 && L->p[k].m; k++) r_model(L->p[k].m); for (k = 0; k < 3; k++) if (herds[st][k].a) { r_model(herds[st][k].a); r_model(herds[st][k].b); r_model(herds[st][k].c); }      /* at the start of a stage, not in the middle of a drive */
         r_sky_load(L->sky); r_sky_aim(L->az); r_sky_light(1, L->sun, L->gnd); r_env.fogcol = lin(L->fogc); }
-    r_env.fog_density = L->fog; r_env.fog_height = L->fogh; r_env.exposure = L->expo; r_env.sat = L->sat; r_env.bloom = L->bloom; r_env.wind = L->wind; r_env.dust[0] = L->dustc.x; r_env.dust[1] = L->dustc.y; r_env.dust[2] = L->dustc.z; r_env.dust[3] = L->dust; r_env.shafts = .6f; r_env.clouds = st == 4 ? 0 : st == 3 ? .30f : .55f; r_nlights = 0;
+    r_env.fog_density = L->fog; r_env.fog_height = L->fogh; r_env.exposure = L->expo; r_env.sat = L->sat; r_env.bloom = L->bloom; r_env.wind = L->wind; r_env.dust[0] = L->dustc.x; r_env.dust[1] = L->dustc.y; r_env.dust[2] = L->dustc.z; r_env.dust[3] = L->dust; r_env.shafts = .6f; r_env.clouds = st == 4 ? 0 : st == 3 ? .30f : .55f; r_env.soft = st == 4 ? 4 : 1; r_nlights = 0;
 }
 void draw_init(void) {
     static const char *warm[] = {"palm1", "citrus", "coin", "jerry", "arch"}; int i; char n[8]; r_shared_mtls();

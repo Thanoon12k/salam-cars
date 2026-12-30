@@ -48,8 +48,10 @@ typedef struct {
     v3 eye, at, up; float fovy, znear, zfar;
     v3 focus; float shadow_r;     /* centre and radius of the sharpest shadow cascade */
 } View3;
-typedef struct { float fog_density, fog_height; float exposure, sat; v3 fogcol; float wind, time, bloom, night; float dust[4], shafts, low[3], clouds; } Env3;       /* dust: linear colour and amount on paint; shafts: sun rays; low: ground haze density, height, level */
-typedef struct { M4 inv; float hl, hw, clear, top; } Occ3; extern Occ3 r_occ[4]; extern int r_nocc;   /* soft contact shade under vehicles, cleared by r_begin */
+typedef struct { float fog_density, fog_height; float exposure, sat; v3 fogcol; float wind, time, bloom, night; float dust[4], shafts, low[3], clouds, soft; } Env3;       /* dust: linear colour and amount on paint; shafts: sun rays; low: ground haze density, height, level; soft: how much wider than the bare sun the shadow edges are (0 = 1) */
+typedef struct { M4 inv; float hl, hw, clear, top; } Occ3; extern Occ3 r_occ[4]; extern int r_nocc;   /* soft contact shade under vehicles, nearest first, cleared by r_begin */
+typedef struct { float x, y, z, h; } Body3; extern Body3 r_body[6]; extern int r_nbody;   /* people: feet and height, nearest first; shade at the feet and from the street lamps */
+Occ3 *r_occ_add(float d); Body3 *r_body_add(float d);   /* a place in the list for something d metres away, or 0 */
 extern Sky r_sky; extern Env3 r_env;
 #define MAX_LIGHTS 8
 typedef struct { v3 p, c; float r; v3 d; float cone; } Light3;

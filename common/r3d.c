@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-Sky r_sky; Env3 r_env = {.0012f, 30, 1, 1, {0, 0, 0}, 1, 0, .06f, 0, {.30f, .22f, .14f, 0}}; Occ3 r_occ[4]; int r_nocc; Light3 r_lights[MAX_LIGHTS]; int r_nlights; int r_quality = 2;
+Sky r_sky; Env3 r_env = {.0012f, 30, 1, 1, {0, 0, 0}, 1, 0, .06f, 0, {.30f, .22f, .14f, 0}}; Occ3 r_occ[4]; int r_nocc; Body3 r_body[6]; int r_nbody; static float occ_d[4], body_d[6]; Light3 r_lights[MAX_LIGHTS]; int r_nlights; int r_quality = 2;
 M4 m_ident(void) { M4 r; int i; for (i = 0; i < 16; i++) r.m[i] = i % 5 == 0; return r; }
 M4 m_mul(M4 a, M4 b) { M4 r; int i, j; for (j = 0; j < 4; j++) for (i = 0; i < 4; i++) r.m[j * 4 + i] = a.m[i] * b.m[j * 4] + a.m[4 + i] * b.m[j * 4 + 1] + a.m[8 + i] * b.m[j * 4 + 2] + a.m[12 + i] * b.m[j * 4 + 3]; return r; }
 M4 m_trans(float x, float y, float z) { M4 r = m_ident(); r.m[12] = x; r.m[13] = y; r.m[14] = z; return r; }
@@ -101,7 +101,9 @@ Anim3 *r_anim(const char *name) {
 }
 #define MAXITEMS 6000
 static Item3 items[MAXITEMS]; static int nitems;
-void r_begin(void) { nitems = 0; r_nlights = 0; r_nocc = 0; }
+void r_begin(void) { nitems = 0; r_nlights = 0; r_nocc = r_nbody = 0; }
+Occ3 *r_occ_add(float d) { int i; if (r_nocc == 4) { if (occ_d[3] <= d) return 0; r_nocc--; } for (i = r_nocc++; i > 0 && occ_d[i - 1] > d; i--) { r_occ[i] = r_occ[i - 1]; occ_d[i] = occ_d[i - 1]; } occ_d[i] = d; return &r_occ[i]; }
+Body3 *r_body_add(float d) { int i; if (r_nbody == 6) { if (body_d[5] <= d) return 0; r_nbody--; } for (i = r_nbody++; i > 0 && body_d[i - 1] > d; i--) { r_body[i] = r_body[i - 1]; body_d[i] = body_d[i - 1]; } body_d[i] = d; return &r_body[i]; }
 void r_draw(const Mesh *m, const Mtl *mt, int first, int count, const M4 *mm, uint32_t tint) {
     Item3 *it; v3 c; float s; if (nitems >= MAXITEMS || !count) return; it = &items[nitems++]; it->mesh = m; it->mesh2 = 0; it->lo = 0; it->blend = 0; it->mtl = mt; it->first = first; it->count = count; it->m = *mm;
     it->tint[0] = powf(((tint >> 16) & 255) / 255.f, 2.2f); it->tint[1] = powf(((tint >> 8) & 255) / 255.f, 2.2f); it->tint[2] = powf((tint & 255) / 255.f, 2.2f); it->tint[3] = (tint >> 24) / 255.f;
@@ -128,7 +130,8 @@ void r_draw_anim(const Anim3 *a, const char *clip, float t, int loop, const M4 *
 void r_stats(const Item3 *t, int count) { int i, k; static struct { const Mesh *m; int n, t; } q[400]; static int nq; if (!t) { for (k = 0; k < 28; k++) { int b = -1; const char *nm = "built mesh"; for (i = 0; i < nq; i++) if (q[i].t > 0 && (b < 0 || q[i].t > q[b].t)) b = i; if (b < 0) break; for (i = 0; i < nmoc; i++) if (&moc[i].m->mesh == q[b].m) nm = moc[i].n; for (i = 0; i < nanc; i++) if (q[b].m >= anc[i].a->fr && q[b].m < anc[i].a->fr + anc[i].a->nframes) nm = anc[i].n; printf("%6dk triangles %4d draws  %s (%d)\n", q[b].t / 1000, q[b].n, nm, q[b].m->nidx / 3); q[b].t = 0; } nq = 0; return; }
     for (i = 0; i < nq; i++) if (q[i].m == t->mesh) break; if (i == nq) { if (nq >= 400) return; q[nq].m = t->mesh; q[nq].n = q[nq].t = 0; nq++; } q[i].n++; q[i].t += count / 3; }
 #endif
-void r_view(const View3 *v) { gpu_view(v, items, nitems); }
+/* the shadow maps keep one of a few fixed sizes: a size that follows the speed of the car moves every shadow edge in every picture */
+void r_view(const View3 *v) { static float keep[2]; float *k = &keep[v->y > 0]; View3 q = *v; if (v->shadow_r > *k || v->shadow_r < *k * .7f) *k = powf(2, ceilf(log2f(v->shadow_r) * 3) / 3); q.shadow_r = *k; gpu_view(&q, items, nitems); }
 /* ---- builder ---- */
 void mb_init(MB *b, int cv, int ci) { memset(b, 0, sizeof *b); b->cv = cv; b->ci = ci; b->v = malloc(cv * sizeof(Vtx)); b->i = malloc(ci * 2); }
 void mb_free(MB *b) { free(b->v); free(b->i); memset(b, 0, sizeof *b); }
