@@ -47,9 +47,10 @@ static void quiet(void) { snd_engine(0, 0, 0, 0, 0); snd_engine(1, 0, 0, 0, 0); 
 static void finish(void) {
     int i; earned[0] = earned[1] = 0; newbest = 0;
     for (i = 0; i < nplayers; i++) { int d = (int)P[i].dist; earned[i] = P[i].coins + P[i].bonus + d; money += earned[i]; total_flips += P[i].flips; if (mode != MODE_RACE) { if (d > best[stage]) { best[stage] = d; newbest = 1; } } else if (P[i].finished && rlen == 1) { int t = (int)(P[i].finish * 100); if (!bestrace[stage] || t < bestrace[stage]) { bestrace[stage] = t; newbest = 1; } } }
-    winner_prev = -1; if (mode == MODE_RACE && nplayers > 1) { winner_prev = P[0].finished && (!P[1].finished || P[0].finish <= P[1].finish) ? 0 : 1; wins[winner_prev]++; } else if (nplayers > 1) winner_prev = P[0].dist >= P[1].dist ? 0 : 1;
+    winner_prev = -1; if (mode == MODE_RACE && nplayers > 1) { winner_prev = !P[0].finished && !P[1].finished ? (P[0].dist >= P[1].dist ? 0 : 1) : P[0].finished && (!P[1].finished || P[0].finish <= P[1].finish) ? 0 : 1; wins[winner_prev]++; } else if (nplayers > 1) winner_prev = P[0].dist >= P[1].dist ? 0 : 1;
     save(); quiet(); if (newbest) snd_play(SFX_WIN, .8f, 0); else snd_play(SFX_LOSE, .6f, 0); go(S_RESULT); for (i = 0; i < 2; i++) pads[i].rumble = 0;
 }
+static void payout(void) { int i; if (demo) return; for (i = 0; i < nplayers; i++) { money += P[i].coins + P[i].bonus + (int)P[i].dist; total_flips += P[i].flips; if (mode != MODE_RACE && (int)P[i].dist > best[stage]) best[stage] = (int)P[i].dist; } save(); }      /* leaving from the pause menu keeps what was earned */
 static void to_menu(int s) { quiet(); demo = 1; two_players = 0; P[0].car = 0; P[0].who = 0; sim_start(0, MODE_SOLO, 1); snd_music(0); go(s); }
 #define OK (nv & BIT(B_X))
 #define BACK (nv & BIT(B_O))
@@ -97,8 +98,8 @@ void game_tick(void) {
         for (i = 0; i < nplayers; i++) { float r = P[i].dead && P[i].deadt < .35f ? 1 : 0; if (P[i].ground[0] > 0 && P[i].airt == 0 && fabsf(P[i].headvy) > 1.2f) r = mx(r, .4f); pads[i].rumble = r; }
         if (nplayers > 1 && !split) { float gap = fabsf(P[0].b.x - P[1].b.x); float tg = shared_mix > .5f ? (gap > 13 ? 1 : 0) : (gap > 19 ? 1 : 0); shared_mix = tg; }
         if (sim_over()) finish(); break; }
-    case S_PAUSE: if (UP_) mv(&sel, -1, 3); if (DN_) mv(&sel, 1, 3); if (nv & BIT(B_START) || BACK) { st = S_PLAY; break; } if (OK) { snd_play(SFX_SELECT, .8f, 0); if (sel == 0) st = S_PLAY; else if (sel == 1) start(); else to_menu(S_MODE); } break;
-    case S_RESULT: if (fadein < 1) break; if (LF_ || RT_ || UP_ || DN_) mv(&sel, 1, 2); if (OK) { snd_play(SFX_SELECT, .8f, 0); if (sel == 0) start(); else { int m = mode; to_menu(S_CAR); sel_mode = m; two_players = m > 0; ready[0] = ready[1] = 0; garage = 0; } } if (BACK) to_menu(S_MODE); break;
+    case S_PAUSE: if (UP_) mv(&sel, -1, 3); if (DN_) mv(&sel, 1, 3); if (nv & BIT(B_START) || BACK) { st = S_PLAY; break; } if (OK) { snd_play(SFX_SELECT, .8f, 0); if (sel == 0) st = S_PLAY; else if (sel == 1) { payout(); start(); } else { payout(); to_menu(S_MODE); } } break;
+    case S_RESULT: { static float held; static int was; if (was != S_RESULT || fadein < 1) held = 0; was = fadein < 1 ? 0 : S_RESULT; held += 1 / 60.f; if (fadein < 1) break; if (LF_ || RT_) mv(&sel, 1, 2); if (held < .6f) break; } if (OK) { snd_play(SFX_SELECT, .8f, 0); if (sel == 0) start(); else { int m = mode; to_menu(S_CAR); sel_mode = m; two_players = m > 0; ready[0] = ready[1] = 0; garage = 0; } } if (BACK) to_menu(S_MODE); break;
     case S_SET: if (UP_) mv(&sel, -1, 4); if (DN_) mv(&sel, 1, 4); if (BACK) { snd_play(SFX_BACK, .7f, 0); save(); go(S_MODE); break; } if (OK || LF_ || RT_) { if (sel == 0) music_on ^= 1; else if (sel == 1) sfx_on ^= 1; else if (sel == 2) split ^= 1; else if (OK) { save(); go(S_MODE); break; } apply_opt(); snd_play(SFX_SELECT, .7f, 0); } break;
     }
 }
@@ -135,10 +136,10 @@ static void hud(int i, float x, float y, float w, float h, int full) {
     else if (p->msgt > 0) { float k = p->msgt > 1.5f ? 1 + (p->msgt - 1.5f) * 1.2f : 1; g_texto(cx, cy, 38 * k, GOLD, INK, A_CENTER, p->msg); if (p->msgv) { snprintf(b, sizeof b, "+%d", p->msgv); g_texto(cx, cy + 40, 30, WH, INK, A_CENTER, b); } }
     else if (p->fuel <= 0 && !race) g_texto(cx, cy, 32, BAD, INK, A_CENTER, "خلص البانزين، ادعي بنزلة!");
 }
-static void keys(int who, float cx, float y) { g_btn_player = who; hintat(cx, y - 48, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن   \x09 استراحة"); hintat(cx, y, "بالهوا: \x08 و \x07 يميلون السيارة"); g_btn_player = 0; }
+static void keys(int who, float cx, float y) { g_btn_player = who; if (nplayers > 1) { hintat(cx, y, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن"); g_btn_player = 0; return; } hintat(cx, y - 48, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن   \x09 استراحة"); hintat(cx, y, "بالهوا: \x08 و \x07 يميلون السيارة"); g_btn_player = 0; }
 static void tags(void) { float x[2], y[2]; int i; for (i = 0; i < 2; i++) { Player *p = &P[i]; if (!draw_project(p->b.x, p->b.y + cars[p->car].heady + .55f, i ? -1.35f : 1.35f, &x[i], &y[i])) return; } if (fabsf(x[0] - x[1]) < 90 && fabsf(y[0] - y[1]) < 30) y[y[1] < y[0]] -= 30; for (i = 0; i < 2; i++) g_texto(x[i], y[i], 24, PC[P[i].who], INK, A_CENTER, PN[P[i].who]); }
 static void draw_play(void) {
-    int i, help = st == S_PLAY && (game_time < 5 || countdown > 0);
+    int i, help = st == S_PLAY && (game_time < (best[0] == 0 ? 15 : 5) || countdown > 0);
     if (nplayers == 1) { View v = mkview(0, 0, 0, 1280, 720); draw_world(&v, 0); hud(0, 64, 36, 1152, 648, 1); if (help) keys(0, 640, 662); }
     else if (shared_mix > .5f) { for (i = 0; i < 2; i++) { View v = mkview(i, 0, i * 361.f, 1280, 359); draw_world(&v, i); hud(i, 64, i ? 377 : 36, 1152, 306, 0); if (help) keys(i, 640, i ? 662 : 332); } g_rect(0, 359, 1280, 2, INK); }
     else {

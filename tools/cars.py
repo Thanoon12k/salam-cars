@@ -91,7 +91,7 @@ class Surf:
     def __init__(s, o): me = o.data; me.calc_loop_triangles(); s.t = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [t.vertices[:] for t in me.loop_triangles])
     def hit(s, axis, p, side):
         d = {"z": Vector((0, 0, -side)), "x": Vector((-side, 0, 0)), "y": Vector((0, -side, 0))}[axis]; o = {"z": Vector((p[0], p[1], 0)), "x": Vector((0, p[1], p[0])), "y": Vector((p[0], 0, p[1]))}[axis] - d * 6; h = s.t.ray_cast(o, d); return (h[0], h[1]) if h[0] is not None else (None, None)
-    def patch(s, poly, axis, side, off=.004, step=.05, depth=.02, bulge=0):
+    def patch(s, poly, axis, side, off=.004, step=.05, depth=.02, bulge=0, lim=2.5):
         """triangulated patch over the outline, lifted by off, with a skirt back into the body"""
         P = [Vector(p) for p in poly]; B = []; n = len(P)
         for i in range(n):
@@ -111,7 +111,7 @@ class Surf:
         T = []
         for f in good:
             a, b, c = f[0], f[1], f[2]; nrm = (V[b] - V[a]).cross(V[c] - V[a])
-            if max((V[a] - V[b]).length, (V[b] - V[c]).length, (V[c] - V[a]).length) > 2.5 * step: continue
+            if max((V[a] - V[b]).length, (V[b] - V[c]).length, (V[c] - V[a]).length) > lim * step: continue
             d = {"z": nrm.z, "x": nrm.x, "y": nrm.y}[axis] * side; T.append((a, b, c) if d > 0 else (a, c, b))
         if not T: return [], []
         # skirt
@@ -125,7 +125,7 @@ class Surf:
                 if q not in m: m[q] = len(W); W.append(W[q] + inv)
             T += [(b, a, m[a]), (b, m[a], m[b])]
         return [tuple(v) for v in W], T
-    def seam(s, path, axis, side, w=.006, off=.0015, step=.04):
+    def seam(s, path, axis, side, w=.006, off=.0025, step=.015):
         """thin dark line for shut gaps"""
         P = [Vector(p) for p in path]; Q = []
         for i in range(len(P) - 1): k = max(1, int((P[i + 1] - P[i]).length / step)); Q += [P[i] + (P[i + 1] - P[i]) * (j / k) for j in range(k)]
@@ -195,8 +195,8 @@ def road_car(name, c):
     CUR.clear(); CUR.update(c); P = Parts(); L0, L1 = c["x0"], c["x1"]; W = c["hw"]; wx = c["wx"]; wr = c["wr"]; sill = c.get("sill", .24); belt, top, plan = c["belt"], c["roof"], c["plan"]; rb, rf = c["base"]   # cabin base from rear glass foot to windscreen foot
     def w_at(x): return W * interp(plan, x)
     def ring(x):
-        yb = interp(belt, x); w = w_at(x); s = sill + interp(c.get("under", [(L0, .14), (L0 + .5, 0), (L1 - .5, 0), (L1, .1)]), x); cr = interp(c.get("crown", [(L0, .02), (L1, .03)]), x); sh = c.get("shoulder", .05); mid = s + (yb - s) * .52; r = []
-        side = [(s, w * .90), (s + .04, w * .955), (s + .16, w * .985), (mid - .03, w), (mid + .04, w * 1.0), (yb - .14, w * .985), (yb - .075, w * .968), (yb - .025, w * .93), (yb, w * .885)]; topc = [(yb + cr * .55, w * .62), (yb + cr * .9, w * .32), (yb + cr, 0)]
+        yb = interp(belt, x); w = w_at(x); s = sill + interp(c.get("under", [(L0, .14), (L0 + .5, 0), (L1 - .5, 0), (L1, .1)]), x); cr = interp(c.get("crown", [(L0, .02), (L1, .03)]), x); sh = c.get("shoulder", .05); mid = s + (yb - s) * .52; r = []; q = min(1, (yb - s) / .42)
+        side = [(s, w * .90), (s + .04 * q, w * .955), (s + .16 * q, w * .985), (mid - .03 * q, w), (mid + .04 * q, w * 1.0), (yb - .14 * q, w * .985), (yb - .075 * q, w * .968), (yb - .025 * q, w * .93), (yb, w * .885)]; topc = [(yb + cr * .55, w * .62), (yb + cr * .9, w * .32), (yb + cr, 0)]
         r += side + topc; r += [(y, -z) for y, z in (side + topc)[-2::-1]]; r += [(s - .02, -w * .7), (s - .02, 0), (s - .02, w * .7)]; return r
     xs = sorted(set(np.round(np.concatenate([np.linspace(L0, L1, 46), [L0 + .02, L0 + .05, L1 - .02, L1 - .05]]), 4))); body = loft("body", xs, ring)
     m = body.modifiers.new("s", "SUBSURF"); m.levels = 1; m.subdivision_type = "CATMULL_CLARK"; apply(body)
@@ -219,7 +219,7 @@ def road_car(name, c):
         o = new_obj("cab", allv, F); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); return o
     cabin = cab(); solidc = cab(.0)
     # side glass outline follows the pillars
-    g = c.get("pillar", .07); yb = lambda x: interp(belt, x) + .012; yt = lambda x: interp(top, x) - c.get("rail", .055)
+    g = c.get("pillar", .07); yb = lambda x: interp(belt, x) + c.get("winlift", .012); yt = lambda x: interp(top, x) - c.get("rail", .055)
     def side_line(u, v): xb = rb + (rf - rb) * u; xt = tr + (tf - tr) * u; y0, y1 = yb(xb), yt(xt); return (xb + (xt - xb) * (v * (y1 - y0) + .06) / (interp(top, xt) - interp(belt, xb) + .05), y0 + (y1 - y0) * v)
     Lc = rf - rb; pw = g / Lc; cuts = c["windows"]; sides = []
     for a, b in cuts:
@@ -227,30 +227,30 @@ def road_car(name, c):
     for poly in sides: boolean(cabin, prism(poly, "z", -2, 2))
     # front and rear glass, cut along x
     def end_poly(u, y0m, y1m, inn):
-        xb = rb if u == 0 else rf; xt = tr if u == 0 else tf; y0, y1 = interp(belt, xb) + y0m, interp(top, xt) - y1m; w0, w1 = w_at(xb) * cw - inn, W * tw - inn + .012; return rounded([(-w0, y0), (w0, y0), (w1, y1), (-w1, y1)], .06)
+        xb = rb if u == 0 else rf; xt = tr if u == 0 else tf; y0, y1 = interp(belt, xb) + y0m, interp(top, xt) - y1m; w0, w1 = min(w_at(xb), w_at(xt)) * cw - inn, W * tw - inn + .012; return rounded([(-w0, y0), (w0, y0), (w1, y1), (-w1, y1)], .06)
     front = end_poly(1, .02, .035, .045); rear = end_poly(0, .03, .05, .05); xm = (tr + tf) / 2
     inner = cab(.035); boolean(cabin, inner)
     boolean(cabin, prism(front, "x", xm, rf + 1)); 
     if c.get("rearglass", 1): boolean(cabin, prism(rear, "x", rb - 1, xm))
     # wheel openings and cockpit tub
     for x in wx:
-        a = c.get("arch", 1.17) * wr; arch = [(x + math.cos(t) * a, max(-.2, wr + math.sin(t) * a * 1.02)) for t in np.linspace(-.45, math.pi + .45, 30)]
+        a = c.get("arch", 1.17) * wr; arch = [(x + math.cos(t) * a, max(-.2, wr + math.sin(t) * a * 1.02)) for t in np.linspace(-.62, math.pi + .62, 32)]
         for s in (-1, 1): boolean(body, prism(arch, "z", s * (W - (.48 if x > 0 else .30)), s * (W + .4)))
-    tub = [(rb + .12, sill + .12), (rf - .12, sill + .12), (rf - .16, 3), (rb + .16, 3)]; full = new_obj("t", [], []); bpy.data.objects.remove(full); solid_s = Surf(body); boolean(body, prism(tub, "z", -(W * .80), W * .80))
+    tub = [(rb + .12, sill + .12), (rf - .12, sill + .12), (rf - .16, 3), (rb + .16, 3)]; full = new_obj("t", [], []); bpy.data.objects.remove(full); solid_s = Surf(body); zt = min(W * .80, min(w_at(x) for x in np.linspace(rb + .1, rf - .1, 20)) * cw - .035); boolean(body, prism(tub, "z", -zt, zt))
     if c.get("bed"): b0, b1 = c["bed"]; boolean(body, prism([(b0, c.get("bedfloor", .62)), (b1, c.get("bedfloor", .62)), (b1, 3), (b0, 3)], "z", -(W * .84), W * .84))
     P.add("paint", body, 38, True); P.add("paint", cabin, 38, True); S = Surf(body); SC = Surf(solidc)
     # glass a few millimetres inside the openings
     for poly in sides:
-        for s in (-1, 1): P.raw("glass", *SC.patch([(p[0], p[1]) for p in poly], "z", s, -.008, .12, 0))
+        for s in (-1, 1): P.raw("glass", *SC.patch([(p[0], p[1]) for p in poly], "z", s, -.008, .12, 0, lim=99))
         cen = np.mean(poly, 0); big = [tuple(np.array(p) + (np.array(p) - cen) / (np.linalg.norm(np.array(p) - cen) + 1e-6) * .016) for p in poly]
         for s in (-1, 1): Q = [SC.hit("z", p, s) for p in dense(big)]; P.raw("trim" if not c.get("chrome") else "chrome", *tube([tuple(h + nn * .001) for h, nn in Q if h is not None], .008, 5, True))
-    P.raw("glass", *SC.patch(front, "x", 1, -.006, .14, 0))
-    if c.get("rearglass", 1): P.raw("glass", *SC.patch(rear, "x", -1, -.006, .14, 0))
+    P.raw("glass", *SC.patch(front, "x", 1, -.006, .14, 0, lim=99))
+    if c.get("rearglass", 1): P.raw("glass", *SC.patch(rear, "x", -1, -.006, .14, 0, lim=99))
     for poly, s in ((front, 1), (rear, -1)):
         if s < 0 and not c.get("rearglass", 1): continue
         Q = [SC.hit("x", p, s) for p in dense(poly)]; P.raw("trim", *tube([tuple(h + nn * .002) for h, nn in Q if h is not None], .011, 5, True))
     # wipers
-    for z in (-.42, .12): a = SC.hit("x", (z, front[0][1] - .02), 1); b = SC.hit("x", (z + .46, front[0][1] + .05), 1); m = SC.hit("x", (z + .23, front[0][1] + .015), 1); P.raw("trim", *tube([tuple(h + nn * .008) for h, nn in (a, m, b)], .007, 5))
+    for z in (-.42, .12): a = SC.hit("x", (z, front[0][1] - .02), 1); b = SC.hit("x", (z + .46, front[0][1] + .05), 1); m = SC.hit("x", (z + .23, front[0][1] + .015), 1); P.raw("trim", *tube([tuple(h + nn * .001) for h, nn in (a, m, b)], .007, 5))
     # shut lines
     ys = sill + .07; doors = c["doors"]
     for door in doors:
@@ -273,7 +273,7 @@ def road_car(name, c):
         for a, b in ((wx[0] + wr * 1.35, wx[1] - wr * 1.35),):
             for s in (-1, 1): P.raw(c["moulding"], *S.patch(rounded([(a, ym - .025), (b, ym - .025), (b, ym + .025), (a, ym + .025)], .02), "z", s, .010, .16, .012))
     # sills, arches
-    for s in (-1, 1): P.raw("trim", *S.patch([(wx[0] + wr * 1.25, sill + .03), (wx[1] - wr * 1.25, sill + .03), (wx[1] - wr * 1.25, sill + .1), (wx[0] + wr * 1.25, sill + .1)], "z", s, .006, .2, .01))
+    for s in (-1, 1): P.raw("trim", *S.patch([(wx[0] + wr * 1.25, sill + .03), (wx[1] - wr * 1.25, sill + .03), (wx[1] - wr * 1.25, sill + .1), (wx[0] + wr * 1.25, sill + .1)], "z", s, .008, .04, .012, lim=6))
     if c.get("flare"):
         for x in wx:
             a = c.get("arch", 1.17) * wr
@@ -285,7 +285,7 @@ def road_car(name, c):
                 P.raw(c["flare"], *tube(pts, .022, 6))
     c["details"](P, S, c, w_at)
     for x in wx:      # dark wheel wells
-        R = wr * 1.15; a0 = math.asin(max(-.95, min(.0, (sill - .02 - wr) / R))); zo, zi = W - .035, W - (.47 if x > 0 else .29)
+        R = wr * 1.15; a0 = math.asin(max(-.95, min(.95, (sill - wr) / R))); zo, zi = w_at(x) * .895, W - (.47 if x > 0 else .29)
         for s in (-1, 1): V, T = lathe((x, wr, 0), "z", [(R, s * zo), (R, s * zi), (0, s * zi)], 22, a0, math.pi - a0); P.raw("black", V, T); P.raw("black", V, [t[::-1] for t in T])
     P.raw("black", *rbox((L0 + .45, sill - .06, -W * .62), (L1 - .45, sill - .005, W * .62), .02))
     if c.get("exhaust", 1):
@@ -302,7 +302,7 @@ def road_car(name, c):
     for x in c.get("rows", (rb + .60,) if c.get("rearseat", 1) else ()):
         h = c.get("seath", .06) * .6; P.raw("seat", *rbox((x - .25, fl + .06 + h, -W * .62), (x + .25, fl + .25 + h, W * .62), .05, 3)); P.raw("seat", *rbox((x - .32, fl + .18 + h, -W * .62), (x - .18, fl + .72 + h, W * .62), .05, 3)); P.raw("trim", *rbox((x - .2, fl, -W * .5), (x + .2, fl + .10 + h, W * .5), .01))
     if c.get("flap", 1):      # fuel flap, aerial
-        x, y = wx[0] - wr * .2, (interp(belt, wx[0]) + wr * 2.2) / 2 + .02; P.raw("black", *S.seam(dense([(x + math.cos(t) * .075, y + math.sin(t) * .075) for t in np.linspace(0, 2 * math.pi, 17)], .03, False), "z", 1, .006))
+        x, y = wx[0] - wr * .2, (interp(belt, wx[0]) + wr * 2.2) / 2 - .02; P.raw("black", *S.seam(dense([(x + math.cos(t) * .075, y + math.sin(t) * .075) for t in np.linspace(0, 2 * math.pi, 17)], .03, False), "z", 1, .006))
     ax, az = rf + .16, -w_at(rf + .16) * .80; h, nn = S.hit("y", (ax, az), 1)
     if h is not None and c.get("aerial", 1): P.raw("trim", *cyl((h.x, h.y + .008, h.z), "y", .014, .02, 10)); P.raw("chrome", *tube([(h.x, h.y, h.z), (h.x - .16, h.y + .62, h.z)], .0035, 5))
     for o in (body, cabin, solidc): bpy.data.objects.remove(o)
@@ -314,15 +314,15 @@ def rounded_path(p, r, seg=4):
     return out + [p[-1]]
 def box_xy(z0, z1, y0, y1, r=.03): return rounded([(z0, y0), (z1, y0), (z1, y1), (z0, y1)], r)
 def plate(P, S, y, s, off=0, w=.24, h=.055):
-    q, nn = S.hit("x", (0, y), s); x = q.x + s * (.012 + off); P.raw("trim", *rbox((x - .012, y - h - .01, -w - .01), (x + .012, y + h + .01, w + .01), .004)); P.raw("plate", *rbox((x, y - h, -w), (x + s * .016, y + h, w), .002)); x += s * .008
+    q, nn = S.hit("x", (0, y), s); x = q.x + s * (.012 + off); P.raw("trim", *rbox((x - s * .045, y - h - .01, -w - .01), (x + s * .012, y + h + .01, w + .01), .004)); P.raw("plate", *rbox((x, y - h, -w), (x + s * .016, y + h, w), .002)); x += s * .008
     for k in range(6): z = -w * .72 + k * w * .29; P.raw("black", *rbox((x + s * .008, y - h * .5, z - .012), (x + s * .0105, y + h * .5, z + .012), 0))
 def lamp(P, S, poly, s, mat="headlight", depth=.05, bulge=.02, inner=True):
-    P.raw("black", *S.patch(poly, "x", s, .001, .05, .01)); cen = np.mean(poly, 0)
+    P.raw("black", *S.patch(poly, "x", s, .003, .02, .01, lim=5)); cen = np.mean(poly, 0)
     if inner:
-        P.raw("chrome", *S.patch([tuple(cen + (np.array(p) - cen) * .93) for p in poly], "x", s, .003, .05, .004)); w = max(p[0] for p in poly) - min(p[0] for p in poly); h = max(p[1] for p in poly) - min(p[1] for p in poly); n = max(1, min(2, round(w / h / .9))); r = min(h * (.38 if len(poly) <= 24 else .28), w / n * .42); m = 20
+        P.raw("chrome", *S.patch([tuple(cen + (np.array(p) - cen) * .93) for p in poly], "x", s, .008, .02, .010, lim=5)); w = max(p[0] for p in poly) - min(p[0] for p in poly); h = max(p[1] for p in poly) - min(p[1] for p in poly); n = max(1, min(2, round(w / h / .9))); r = min(h * (.38 if len(poly) <= 24 else .28), w / n * .42); m = 20
         for k in range(n):
             z = cen[0] + (k - (n - 1) / 2) * w / n * .92; V, T = [], []
-            for q, o in ((0, .012), (r * .5, .011), (r * .82, .006), (r, .004)):
+            for q, o in ((0, .017), (r * .5, .016), (r * .82, .013), (r, .010)):
                 for i in range(m): t = 2 * math.pi * i / m; pt, nn = S.hit("x", (z + math.cos(t) * q, cen[1] + math.sin(t) * q), s); V.append(None if pt is None else tuple(pt + nn * o))
             for j in range(3):
                 for i in range(m):
@@ -331,10 +331,10 @@ def lamp(P, S, poly, s, mat="headlight", depth=.05, bulge=.02, inner=True):
                     T += [(e[0], e[1], e[2]), (e[0], e[2], e[3])] if s < 0 else [(e[0], e[2], e[1]), (e[0], e[3], e[2])]
             nv = [v if v is not None else (0, 0, 0) for v in V]
             if T: a_, b_, c_ = (Vector(nv[q]) for q in T[-1]); T = T if (b_ - a_).cross(c_ - a_).x * s > 0 else [q[::-1] for q in T]; P.raw(mat, nv, T)
-        P.raw("lens", *S.patch(poly, "x", s, .022, .05, .024, bulge * .4))
-    else: P.raw(mat, *S.patch([tuple(cen + (np.array(p) - cen) * .96) for p in poly], "x", s, .006, .05, .012, bulge * .5))
+        P.raw("lens", *S.patch(poly, "x", s, .024, .02, .026, bulge * .4, lim=5))
+    else: P.raw(mat, *S.patch([tuple(cen + (np.array(p) - cen) * .96) for p in poly], "x", s, .010, .02, .014, bulge * .5, lim=5))
 def grille(P, S, poly, s, bars, mat="chrome", vertical=0, frame="chrome"):
-    P.raw("black", *S.patch(poly, "x", s, .003, .06, .01)); z0, z1 = min(p[0] for p in poly), max(p[0] for p in poly); y0, y1 = min(p[1] for p in poly), max(p[1] for p in poly)
+    P.raw("black", *S.patch(poly, "x", s, .005, .025, .01, lim=5)); z0, z1 = min(p[0] for p in poly), max(p[0] for p in poly); y0, y1 = min(p[1] for p in poly), max(p[1] for p in poly)
     for k in range(bars):
         y = y0 + (y1 - y0) * (k + .5) / bars; hh = (y1 - y0) / bars * .22; pts = []
         for z in np.linspace(z0 + .02, z1 - .02, 11): q, _ = S.hit("x", (z, y), s); pts.append((q.x + s * .008, y, z))

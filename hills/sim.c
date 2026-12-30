@@ -3,14 +3,14 @@ const char *upg_name[NUPG] = {"المكينة", "الدبلات", "التاير�
 /* hull points: local metres, y up, origin at the chassis centre of mass */
 const CarDef cars[NCARS] = {
  {"سيارة سلام", "صغيرة وخفيفة وما تعصى عليها طلعة", 0, 1.0f, 0.11f, {-1.12f, 1.14f}, -0.35f, {0.29f, 0.29f}, {0.6f, 0.4f}, 4.1f, 50.0f, 71.0f, 5.3f, 1.0f, 30.0f, -0.12f, 0.94f, ENG_CAR, 8, {-1.78f,-0.36f, 1.8f,-0.36f, 1.88f,-0.02f, 0.95f,0.28f, 0.35f,0.78f, -0.85f,0.8f, -1.75f,0.31f, -1.86f,-0.04f}, 0.26f, 0.0f, 0.64f},
- {"سيارة أحمد", "ثگيلة وثابتة، عزمها من جوه", 0, 1.2f, 0.13f, {-1.38f, 1.36f}, -0.345f, {0.315f, 0.315f}, {0.55f, 0.45f}, 4.75f, 45.5f, 57.0f, 4.9f, 1.06f, 32.0f, -0.2f, 0.93f, ENG_SALOON, 8, {-2.15f,-0.36f, 2.15f,-0.36f, 2.26f,-0.01f, 1.1f,0.29f, 0.45f,0.76f, -1.0f,0.78f, -1.9f,0.34f, -2.26f,-0.01f}, 0.3f, 0.0f, 0.66f},
+ {"سيارة أحمد", "ثگيلة وثابتة، عزمها من جوه", 0, 1.2f, 0.13f, {-1.38f, 1.36f}, -0.345f, {0.315f, 0.315f}, {0.55f, 0.45f}, 5.7f, 45.5f, 57.0f, 4.9f, 1.06f, 32.0f, -0.2f, 0.93f, ENG_SALOON, 8, {-2.15f,-0.36f, 2.15f,-0.36f, 2.26f,-0.01f, 1.1f,0.29f, 0.45f,0.76f, -1.0f,0.78f, -1.9f,0.34f, -2.26f,-0.01f}, 0.3f, 0.0f, 0.66f},
  {"ونيت المطعم", "يوصل التمن حار حتى لو طار بالهوا", 15000, 1.35f, 0.14f, {-1.55f, 1.47f}, -0.42f, {0.36f, 0.36f}, {0.65f, 0.35f}, 6.3f, 46.0f, 123.0f, 7.3f, 1.05f, 36.0f, 0.3f, 1.12f, ENG_PICKUP, 8, {-2.5f,-0.33f, 2.3f,-0.36f, 2.37f,0.07f, 1.35f,0.32f, 0.75f,0.94f, -0.45f,0.98f, -2.45f,0.72f, -2.6f,0.12f}, 0.2f, 0.05f, 0.78f},
  {"الستوتة", "ثلاث تايرات وقلب شجاع", 35000, 0.8f, 0.09f, {-0.9f, 1.2f}, -0.37f, {0.33f, 0.33f}, {0.9f, 0.1f}, 4.75f, 48.5f, 84.0f, 4.6f, 1.08f, 34.0f, 0.25f, 0.96f, ENG_TRIKE, 7, {-1.6f,-0.3f, 1.3f,-0.25f, 1.4f,0.25f, 0.67f,0.35f, 0.15f,0.3f, -1.55f,0.3f, -1.63f,0.0f}, 0.17f, -0.05f, 0.7f},
- {"بگي البادية", "دبلاته تاكل تلول الرمل أكل", 80000, 0.95f, 0.14f, {-1.15f, 1.27f}, -0.32f, {0.42f, 0.42f}, {0.6f, 0.4f}, 7.2f, 49.0f, 34.0f, 4.2f, 1.2f, 38.0f, -0.1f, 1.0f, ENG_BUGGY, 7, {-1.3f,-0.36f, 1.4f,-0.36f, 1.53f,-0.04f, 0.7f,0.26f, 0.1f,0.84f, -0.55f,0.86f, -1.4f,0.21f}, 0.38f, -0.05f, 0.74f},
+ {"بگي البادية", "دبلاته تاكل تلول الرمل أكل", 130000, 0.95f, 0.14f, {-1.15f, 1.27f}, -0.32f, {0.42f, 0.42f}, {0.6f, 0.4f}, 7.2f, 49.0f, 34.0f, 4.2f, 1.2f, 38.0f, -0.1f, 1.0f, ENG_BUGGY, 7, {-1.3f,-0.36f, 1.4f,-0.36f, 1.53f,-0.04f, 0.7f,0.26f, 0.1f,0.84f, -0.55f,0.86f, -1.4f,0.21f}, 0.38f, -0.05f, 0.74f},
  {"باص الخط", "كل الركاب يصيحون: نازل هنا!", 150000, 1.9f, 0.2f, {-1.42f, 1.5f}, -0.54f, {0.32f, 0.32f}, {0.55f, 0.45f}, 7.5f, 57.0f, 79.0f, 10.4f, 1.0f, 46.0f, 1.0f, 1.28f, ENG_BUS, 7, {-2.35f,-0.56f, 2.28f,-0.56f, 2.36f,-0.06f, 1.6f,0.74f, 1.1f,1.14f, -2.2f,1.16f, -2.42f,0.14f}, 0.24f, 0.0f, 0.86f},
  {"تركتر الفلاح", "بطيء بس يطلع الجبل", 60000, 1.7f, 0.3f, {-0.65f, 1.23f}, -0.26f, {0.72f, 0.4f}, {0.8f, 0.2f}, 20.4f, 16.5f, 96.0f, 8.4f, 1.15f, 40.0f, -0.45f, 1.44f, ENG_TRACTOR, 7, {-1.15f,-0.36f, 1.5f,-0.36f, 1.6f,0.02f, 1.35f,0.34f, 0.2f,1.28f, -1.25f,1.3f, -1.35f,0.02f}, 0.16f, -0.15f, 0.98f},
- {"الماطور الجبلي", "خفيف وواگف على تاير واحد", 45000, 0.45f, 0.06f, {-0.62f, 0.74f}, -0.46f, {0.34f, 0.34f}, {1.0f, 0.0f}, 2.75f, 56.0f, 21.0f, 1.9f, 1.2f, 26.0f, -0.08f, 1.0f, ENG_BIKE, 6, {-0.38f,-0.4f, 0.37f,-0.4f, 0.72f,0.3f, 0.37f,0.42f, -0.83f,0.18f, -0.53f,-0.2f}, 0.34f, -0.02f, 0.8f},
- {"كوبيه الليل", "عريضة ودفعها ورة، تحب التبليط", 110000, 1.15f, 0.13f, {-1.42f, 1.5f}, -0.24f, {0.36f, 0.36f}, {1.0f, 0.0f}, 6.7f, 62.0f, 105.0f, 6.6f, 1.16f, 32.0f, -0.25f, 0.91f, ENG_V8, 8, {-2.2f,-0.36f, 2.25f,-0.36f, 2.38f,0.02f, 1.1f,0.3f, 0.35f,0.7f, -0.95f,0.74f, -2.1f,0.38f, -2.34f,0.0f}, 0.2f, 0.0f, 0.6f},
+ {"الماطور الجبلي", "خفيف وواگف على تاير واحد", 20000, 0.45f, 0.06f, {-0.62f, 0.74f}, -0.46f, {0.34f, 0.34f}, {1.0f, 0.0f}, 2.75f, 56.0f, 21.0f, 1.9f, 1.2f, 26.0f, -0.08f, 1.0f, ENG_BIKE, 6, {-0.38f,-0.4f, 0.37f,-0.4f, 0.72f,0.3f, 0.37f,0.42f, -0.83f,0.18f, -0.53f,-0.2f}, 0.34f, -0.02f, 0.8f},
+ {"كوبيه الليل", "عريضة ودفعها ورة، تحب التبليط", 80000, 1.15f, 0.13f, {-1.42f, 1.5f}, -0.24f, {0.36f, 0.36f}, {1.0f, 0.0f}, 6.7f, 62.0f, 105.0f, 6.6f, 1.16f, 32.0f, -0.25f, 0.91f, ENG_V8, 8, {-2.2f,-0.36f, 2.25f,-0.36f, 2.38f,0.02f, 1.1f,0.3f, 0.35f,0.7f, -0.95f,0.74f, -2.1f,0.38f, -2.34f,0.0f}, 0.2f, 0.0f, 0.6f},
  {"برق الصحرا", "واطية وسريعة وما تنتظر أحد", 220000, 1.05f, 0.12f, {-1.24f, 1.4f}, -0.175f, {0.345f, 0.345f}, {0.7f, 0.3f}, 7.0f, 72.0f, 122.0f, 7.4f, 1.22f, 30.0f, -0.05f, 0.8f, ENG_SPORT, 8, {-2.05f,-0.32f, 2.05f,-0.32f, 2.24f,-0.07f, 1.2f,0.28f, 0.45f,0.56f, -0.5f,0.63f, -1.9f,0.36f, -2.16f,0.03f}, 0.16f, 0.0f, 0.52f},
 };
 const Stage stages[NSTAGES] = {
@@ -31,7 +31,7 @@ static void gen(int st) {
     for (i = 0; i < NH; i++) {
         float x = (i - 40) * STEP, d = x < 0 ? 0 : x, q = d / 1000, ramp = d < 12 ? 0 : d < 60 ? (d - 12) / 48 : 1, h = 0, hard = 1 + q * .55f; if (hard > 2.3f) hard = 2.3f;
         switch (st) {
-        case 0: h = n1(x / 34, 1) * 4.2f * hard + n1(x / 13, 2) * 1.7f * hard + n1(x / 5.2f, 3) * .32f * hard; break;
+        case 0: h = n1(x / 34, 1) * 4.2f * hard + n1(x / 13, 2) * 1.7f * hard + n1(x / 5.2f, 3) * .32f * hard; { float m = fmodf(d, 240); if (d > 60 && m > 150 && m < 174) h += (m - 150) * .36f; else if (d > 60 && m >= 174 && m < 178) h += 8.64f * (1 - (m - 174) / 4); } break;
         case 1: h = n1(x / 52, 11) * 9.f * hard + fabsf(n1(x / 22, 12)) * 4.6f * hard + n1(x / 6, 13) * .16f; break;
         case 2: h = n1(x / 60, 21) * 12.f * hard + n1(x / 19, 22) * 3.7f * hard + n1(x / 7, 23) * .55f * hard; break;
         case 3: h = n1(x / 40, 31) * 2.2f * hard + n1(x / 11, 32) * 1.2f * hard + n1(x / 3.6f, 33) * .3f * hard; { float m = fmodf(d, 120); if (m > 70 && m < 96) { float u = (m - 70) / 26 * PI; h = h * (1 - sinf(u)) + sinf(u) * (3.2f + hard); } } break;
@@ -40,19 +40,19 @@ static void gen(int st) {
         H[i] = h * ramp + base;
     }
     /* clamp slope so that every stretch is climbable with upgrades */
-    { float mx = st == 2 ? .62f : st == 1 ? .56f : st == 4 ? .66f : .58f; for (last = H[0], i = 1; i < NH; i++) { float d = H[i] - last, m = mx * STEP * (1 + (i * STEP) / 5000), dn = m * 1.5f; if (d > m) d = m; if (d < -dn) d = -dn; last += d; H[i] = last; } }
+    { float mx = st == 2 ? .62f : st == 1 ? .56f : st == 4 ? .66f : .58f; for (last = H[0], i = 1; i < NH; i++) { float d = H[i] - last, far = (i - 40) * STEP / (st == 1 ? 1000.f : 600.f), m = mx * STEP * (mode == MODE_RACE ? .80f : 1 + (i * STEP) / 5000) * (far < 1 ? (st == 1 ? .58f : .74f) + (st == 1 ? .42f : .26f) * (far < 0 ? 0 : far) : 1), dn = m * 1.5f;      /* climbs grow with the distance */ if (d > m) d = m; if (d < -dn) d = -dn; last += d; H[i] = last; } }
     for (int k = 0; k < 2; k++) for (i = 1; i < NH - 1; i++) H[i] = (H[i - 1] + 2 * H[i] + H[i + 1]) * .25f;
-    for (int k = 0; k < 12; k++) for (i = 1; i < NH - 1; i++) { float q = (H[i - 1] + H[i + 1]) * .5f - H[i]; if (q > .05f) H[i] += q - .05f; }
+    for (int k = 0; k < 80; k++) for (i = 1; i < NH - 1; i++) { float q = (H[i - 1] + H[i + 1]) * .5f - H[i]; if (q > .016f) H[i] += q - .016f; }
     { float o = H[40]; for (i = 0; i < NH; i++) H[i] -= o; }
     for (i = 0; i < 30; i++) { float w = (30 - i) * STEP; if (w > 2) H[i] = H[30] + (w - 2) * 1.3f; }   /* wall behind the start */
 }
 static void place(void) {
     float x = 25, nf = 95; int g = 0; nitems = 0;
     while (x < (NH - 200) * STEP && nitems < MAXI - 12) {
-        if (mode != MODE_RACE && x > nf) { Item *t = &items[nitems++]; t->kind = 1; t->x = x; t->y = terrain(x) + .75f; t->taken = 0; t->val = 0; nf = x + 92 + x * .115f; x += 9; continue; }
-        { int n = 3 + hash2(g, 91) % 5, k, v = hash2(g, 92) % 100; float up = hash2(g, 93) % 4 == 0 ? 1.7f : .75f; int val = x < 200 ? 5 : x < 600 ? (v < 60 ? 5 : 25) : x < 1500 ? (v < 40 ? 25 : v < 90 ? 50 : 250) : (v < 50 ? 50 : v < 85 ? 100 : 500);
+        if (mode != MODE_RACE && x > nf) { Item *t = &items[nitems++]; t->kind = 1; { float q, bq = -9, bx = x; for (q = x; q < x + 26; q += .5f) { float sl = terrain(q + 2) - terrain(q - 2); if (sl > bq) { bq = sl; bx = q; } } t->x = x = bx; } t->y = terrain(x) + .75f; t->taken = 0; t->val = 0; nf = x + 92 + x * .115f; x += 9; continue; }
+        { int n = 3 + hash2(g + stage * 977, 91) % 5, k, v = hash2(g + stage * 977, 92) % 100; float up = hash2(g + stage * 977, 93) % 4 == 0 ? 1.7f : .75f; int val = x < 200 ? 5 : x < 600 ? (v < 60 ? 5 : 25) : x < 1500 ? (v < 40 ? 25 : v < 90 ? 50 : 250) : (v < 50 ? 50 : v < 85 ? 100 : 500);
           for (k = 0; k < n; k++) { Item *t = &items[nitems++]; t->kind = 0; t->val = val; t->x = x + k * 1.05f; t->y = terrain(t->x) + up + (up > 1 ? sinf(k * PI / (n - 1)) * 1.1f : 0); t->taken = 0; } x += n * 1.05f; }
-        x += 9 + hash2(g, 94) % 22; g++;
+        x += 9 + hash2(g + stage * 977, 94) % 22; g++;
     }
 }
 void part_add(float x, float y, float vx, float vy, float life, float r, uint32_t c, int kind) { Part *p = &parts[partn = (partn + 1) % MAXP]; p->x = x; p->y = y; p->vx = vx; p->vy = vy; p->life = life; p->t = 0; p->r = r; p->c = c; p->kind = kind; }
@@ -71,7 +71,7 @@ void sim_start(int st, int md, int np) {
         memset(p, 0, sizeof *p); p->car = car; p->who = who;
         p->torque = d->torque * .80f * (1 + u[0] * .20f); p->topw = d->topw * .84f * (1 + u[0] * .085f); p->k = d->k * (1 + u[1] * .05f); p->c = d->c * (1 + u[1] * .13f); p->grip = d->grip * (1 + u[2] * .075f) * stages[st].grip;
         p->fuelmax = p->fuel = d->fuel * (1 + u[3] * .14f);
-        place_player(p, i ? 1.5f : 0); p->camx = p->b.x + 3; p->camy = p->b.y; p->camz = 46; p->invul = 0;
+        place_player(p, i && md != MODE_RACE ? 1.5f : 0); p->camx = p->b.x + 3; p->camy = p->b.y; p->camz = 46; p->invul = 0;
     }
 }
 static void say(Player *p, const char *m, int v) { snprintf(p->msg, sizeof p->msg, "%s", m); p->msgt = 1.7f; p->msgv = v; }
@@ -116,7 +116,7 @@ static void substep(Player *p, float dt) {
         { float want = (tgt - w->w) / w->ii, mx = T * dt; float fall = gas > 0 && brk <= .1f ? 1 - .75f * fabsf(w->w) * d->r[i] / (p->topw * d->r[0]) : 1; if (fall < .1f) fall = .1f; mx *= fall; if (p->ground[i] > 0 && p->ground[!i] <= 0) { float q = (i ? -lean - .3f * b->w : lean + .3f * b->w) - .15f; if (q > 0) mx *= q > .3f ? 0 : 1 - q / .3f; } if (want > mx) want = mx; if (want < -mx) want = -mx; w->w += want * w->ii; b->w -= want * b->ii * .42f * (.35f + .65f * g / 13); }
     }
     /* in the air the pedals tilt the car */
-    if (alive && p->ground[0] <= 0 && p->ground[1] <= 0) { float t = (gas - brk) * 7.2f * (p->chassis_ground ? .5f : 1) * (d->mass > 1.5f ? .8f : 1); if (t * b->w < 0 || fabsf(b->w) < 5.2f) b->w += t * dt; }
+    if (alive && p->ground[0] <= 0 && p->ground[1] <= 0) { float t = (gas - brk) * 9.f * (p->chassis_ground ? .5f : 1) * (d->mass > 1.5f ? .8f : 1); if (t * b->w < 0 || fabsf(b->w) < 6.2f) b->w += t * dt; }
     for (i = 0; i < 2; i++) add_circle(con, &nc, &p->w[i], 0, 0, d->r[i], p->grip * 1.15f, i);
     { int c0 = nc; for (i = 0; i < d->nh; i++) { float rx, ry; rot(b->a, d->hull[i * 2], d->hull[i * 2 + 1], &rx, &ry); add_circle(con, &nc, b, rx, ry, .06f, .35f, 10 + i); } p->chassis_ground = nc > c0; }
     if (alive) {
@@ -179,15 +179,15 @@ static void tick_player(Player *p, int idx) {
             p->airt = 0; p->rot = 0;
         }
         /* fuel */
-        if (mode != MODE_RACE) { p->fuel -= dt * (.55f + .75f * (p->gas > p->brk ? p->gas : p->brk)); if (p->fuel <= 0) { p->fuel = 0; if (fabsf(p->b.vx) < .35f && p->ground[0] > 0) p->stuckt += dt; else p->stuckt = 0; if (p->stuckt > 1.2f) { p->dead = DEAD_FUEL; p->deadt = 0; } } else p->stuckt = 0;
+        if (mode != MODE_RACE) { p->fuel -= dt * (.55f + .75f * (p->gas > p->brk ? p->gas : p->brk)); if (p->fuel <= 0) { p->fuel = 0; if (fabsf(p->b.vx) < .35f && (p->ground[0] > 0 || p->ground[1] > 0 || p->chassis_ground)) p->stuckt += dt; else p->stuckt = 0; if (p->stuckt > 1.2f) { p->dead = DEAD_FUEL; p->deadt = 0; } } else p->stuckt = 0;
             if (p->fuel < p->fuelmax * .22f && p->fuel > 0) { if (++p->fuelwarn % 75 == 1) snd_play(SFX_WARN, .5f, 0); } else p->fuelwarn = 0; }
         for (k = 0; k < nitems; k++) if (!(items[k].taken & (1 << idx))) {
             float dx = items[k].x - p->b.x, dy = items[k].y - p->b.y, c, sn, lx, ly; if (dx > 4) break; if (dx < -4) continue;
             c = cosf(p->b.a); sn = sinf(p->b.a); lx = dx * c + dy * sn; ly = -dx * sn + dy * c;
-            if (lx > d->hull[0] - .55f && lx < -d->hull[0] + .55f && ly > -1.4f && ly < d->heady + .6f) {
+            if (lx > d->hull[0] - .55f && lx < -d->hull[0] + .55f && ly > (items[k].kind ? -4.f : -1.4f) && ly < d->heady + .6f) {
                 items[k].taken |= 1 << idx;
                 if (items[k].kind) { p->fuel = p->fuelmax; snd_play(SFX_FUEL, .9f, 0); say(p, "فوّلنا!", 0); }
-                else { p->coins += items[k].val; snd_play(SFX_COIN, .55f, 0); for (s = 0; s < 4; s++) part_add(items[k].x, items[k].y, (rnd() - .5f) * 4, 1 + rnd() * 3, .4f, .09f, RGB(255, 226, 90), 1); }
+                else { { static const int pay[NSTAGES] = {10, 16, 18, 14, 22}; p->coins += items[k].val * pay[stage] / 10; } snd_play(SFX_COIN, .55f, 0); for (s = 0; s < 4; s++) part_add(items[k].x, items[k].y, (rnd() - .5f) * 4, 1 + rnd() * 3, .4f, .09f, RGB(255, 226, 90), 1); }
             }
         }
         /* upside down with nowhere to go */
@@ -208,6 +208,6 @@ void sim_tick(void) {
     for (i = 0; i < MAXP; i++) if (parts[i].life > 0) { Part *q = &parts[i]; q->t += 1 / 60.f; if (q->t >= q->life) { q->life = 0; continue; } q->x += q->vx / 60; q->y += q->vy / 60; if (q->kind) q->vy -= 12 / 60.f; else { q->vx *= .97f; q->vy *= .97f; } }
 }
 int sim_over(void) {
-    int i, d = 0; if (mode == MODE_RACE) { for (i = 0; i < nplayers; i++) d += P[i].finished; if (nplayers == 1) return d && game_time > P[0].finish + 2; return (d == nplayers && game_time > (P[0].finish > P[1].finish ? P[0].finish : P[1].finish) + 1.5f) || (d && game_time > (P[0].finished ? P[0].finish : P[1].finish) + 12); }
+    int i, d = 0; if (mode == MODE_RACE) { for (i = 0; i < nplayers; i++) d += P[i].finished; if (game_time > 30 + race_len * .15f) return 1; if (nplayers == 1) return d && game_time > P[0].finish + 2; return (d == nplayers && game_time > (P[0].finish > P[1].finish ? P[0].finish : P[1].finish) + 1.5f) || (d && game_time > (P[0].finished ? P[0].finish : P[1].finish) + 12); }
     for (i = 0; i < nplayers; i++) d += P[i].dead && P[i].deadt > 1.6f; return d == nplayers;
 }

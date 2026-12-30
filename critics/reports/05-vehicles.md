@@ -1,46 +1,77 @@
-# Critic 05: vehicles, round 1
+# تقرير ناقد السيارات، الجولة الثانية
 
-Rendered all 15 vehicles (6 views each plus close-ups) and measured all 27 meshes for loose parts, flipped shells and clearances. Images: `/tmp/claude-0/s/815335916042/scratchpad/c05/`. No closed part is inside out. The other three conditions fail.
+Checked the frozen snapshot `snap2`: six views and close-ups of all 17 vehicles, loose-part and hole scans on every mesh, and all 10 hill cars run in the real simulation (stages 1 and 2, 25 s each). Pictures are in `/tmp/claude-0/s/815335916042/scratchpad/c05r2/`. Line numbers are those of the snapshot.
 
-## Originality: three redesigns
-1. **salam** (carlist 8): square lamps, slim grille and a round chrome disc in the centre read as a VW saloon badge. Delete the `lathe` disc; replace with a body-colour bar, z -.33 to -.12.
-2. **muscle** (53-59): black full-width nose with four round lamps, bonnet scoop and twin stripes is a Dodge Challenger. Use one upright rectangular lamp per side (z .60-.76), a body-colour gap to a shorter grille (+/-.36), and one offset stripe.
-3. **tractor** (110): yellow rims are hardcoded; in green paint it is a John Deere. Change `"yellow"` to `"white"`.
+| Condition | Result |
+|---|---|
+| No flipped face, loose part or hole | **Fails**: items 1, 2, 4, 5, 7, 8 |
+| Sizes match the class | Passes |
+| Tyres inside the arches and on the ground | On the ground: passes. Inside the arches: **fails**, items 3 and 6 |
+| Original design, no logo, no copy | Passes |
 
-The rest are generic enough.
+I tried every `cars.py` and `carlist.py` change below in a private copy, rebuilt all the vehicles and measured again. The tested changes are in `c05r2/vehicles_r2.patch` (`patch -p1`, dry run clean on the live repo). Item 3 is in `hills/draw.c` and is not in the patch.
 
-## Shared faults (cars.py)
-4. **Bumper corners torn** (307-317) on salam, ahmad, wanit, suv, minibus, truck: bar and side return overlap with a step; wanit, suv and minibus show shards. Delete the returns; sweep one strip along a single path: across the nose, round the corner, back `wrap` along the flank (`S.hit("z")`), offset by the normal.
-5. **Lamps torn at corners** because `patch` runs past the flat end face. In `patch` (102) drop triangles with an edge over 2.5 x `step`, and keep outlines inside the measured face:
-   - minibus tail (46): only slivers visible. z .78-.89 to .62-.76
-   - suv tail (41): z .68-.80, y .78-1.06
-   - wanit tail (25): z .66-.78, y .66-.94
-   - salam indicator (7) has a hole: z .61-.66, and end the headlamp at .59. Tail lamp z .40-.64; its indicator (11) is buried: z .52-.62, `off` .02
-   - muscle nose panel: +/-.77
-   - lower panels: ev front y .36-.48, ev rear .38-.50, compact rear .42-.52, sedan rear .40-.49
-   - sedan boot seam (38): +/-.66, now dashed on the flank
-6. **Headlamp discs stick through the lens**: compact 67 mm, sedan 66, ev 15 (294-296). Project every disc vertex with `S.hit("x")` and offset 3-10 mm; use `r = h*.28` on swept lamps.
-7. **Wheel arches show body paint inside**: liner radius 1.20 wr is larger than the opening, 1.17 wr (270). Use 1.15. Its ends hang below the sill as black flags (truck 169 mm, suv 77, minibus 66): start the arc at `asin((sill-wr)/(1.15*wr))`.
-8. **Tyres hit the body.** With wheels scaled to `wr` and my assumed half tracks (none is in the list; .78 here), suv and ev tyres cut the inner wall by 23 and 13 mm. At 30 degrees of steer every front tyre cuts it. Line 221: `W-.27` to `W-.30` rear, `W-.48` front; liner to match. Cabin floor (276) and rear bench (278) to `W*.62`. Add `track` and `wheel` to `CARS`. No wheel fits suv: w_van is .345 against wr .40, 55 mm off the ground unscaled.
-9. **Door lines run into the arch** (240): salam doors to (-.02,.78) and (-.76,-.05); suv x1 .93; route truck and minibus lines round the arch.
-10. **Windows miss the doors**: minibus front window starts 31 cm behind its door, salam 16, sedan 12. Set u = (shut line +/- .045 - base0)/(base1 - base0). Minibus: (.49,.745), (.785,.93). End every front window at .93; the ev A-pillar is 52 cm at its base.
-11. **Loose parts, every car:** headrests 22 mm above the seat (173; add two posts); seats 20 mm above the floor, minibus 180, truck 120 (add a base); wipers 10-15 mm off the glass (236); mirror arms 16 mm short on sedan, ev, muscle (274: `zz-.1` to `zz-.15`).
-12. **Dark fans on flat tails and noses**: one end polygon with 70 cm triangles, occlusion .14 behind the plate. Grid the ends at .10 m, or bake with `occl` excluding plates and lamps.
-13. **Window rubbers vanish between corners** (228-229): split edges to .05 m before `SC.hit`.
-14. **Black floor slab hangs under the nose** (271): `sill-.06` to `sill-.01`, ends in by .45.
+## The 21 points of round 1
 
-## Per vehicle (carlist.py)
-15. **ev has an exhaust and silencer** (cars 271). Add `exhaust=0`. Same for muscle, which has three pipes.
-16. **minibus** has one rear bench and an empty floor: add rows at x -.75 and .15.
-17. **moto/dirt** (79-94): forks 31 mm from the frame, bars 44, indicators 38, swing-arm 19-26, plate 24 and 112. Add yoke, risers, stalks, pivot tube and plate bracket. Dirt mudguards (89) are flat planks: use a `lathe` arc at r+.17.
-18. **stuta** (140-166): forks 40 mm off the frame, bars 113, springs 62, axle 5, rear lamps 6, plate 81. Join each.
-19. **truck** (64-78): bed sits 100 mm above its rails; rear lamps, mudguards, flaps and left side guard touch nothing. Raise the rails to .76, add cross-members, stays and a lamp bar.
-20. **tractor** (95-101): front axle 90 mm below the chassis, bonnet 70 mm above it, tow bar 71 mm off. Add axle pivot, engine block and hitch.
-21. **buggy**: rear springs have no damper; lamps, air filter and headrests float. Tyres are 1.01 m across on a 3.05 m car: use .84.
+| # | Point | State | Evidence |
+|---|---|---|---|
+| 1 | salam badge disc | Fixed | Disc gone, body-colour bar off centre, clipped lamps |
+| 2 | muscle nose | Fixed | One upright lamp a side, short grille, one offset stripe |
+| 3 | tractor rims | Fixed | White |
+| 4 | Bumper corners | Fixed | One continuous strip on all six |
+| 5 | Torn lamps | **Partly** | Tails, lower panels and boot seam clean. Front lamps still torn, item 4 |
+| 6 | Lamp discs through the lens | Fixed | 0% of disc vertices in front of the lens on every car |
+| 7 | Wheel arch liners | **Partly** | Radius right; ends still show, item 6 |
+| 8 | Tyres hit the body | **Partly** | Clear standing still on all but super; cross the flank when driving, item 3 |
+| 9 | Door lines and arches | Fixed | Lines go round the arch |
+| 10 | Windows against doors | Fixed | Pillars line up with the shut lines |
+| 11 | Loose parts, every car | **Partly** | Headrests, seats, mirror arms joined. Plates and wipers not, item 5 |
+| 12 | Dark fans on the ends | Fixed | Longest end edge .30 m, was .70; only a faint smear beside some plates |
+| 13 | Window rubbers | Fixed | Continuous |
+| 14 | Floor slab under the nose | Fixed | Ends .45 m in from the nose |
+| 15 | ev and muscle exhaust | Fixed | ev none, muscle two |
+| 16 | minibus seats | Fixed | Three rows |
+| 17 | moto and dirt | **Partly** | Forks, bars, plate joined; the rest in item 5 |
+| 18 | stuta | Fixed | One connected body (the lamp glass sits 9 mm inside its bowl, not visible) |
+| 19 | truck | Fixed | Bed, rails, guards and lamps are one body |
+| 20 | tractor | **Partly** | Axle, engine and hitch joined; canopy, stays, louvres not, item 5 |
+| 21 | buggy | Fixed | Dampers in, lamps held, tyres .84 m |
 
-Other sizes match their class.
+## What still stops approval, most important first
 
-## Five details to add
-Tailgate shut lines (salam, suv, minibus); reversing lamps and rear indicators (wanit, suv, minibus, sedan, compact, ev); hollow exhaust tips; dashboard dials; the roof rack line 12 promises for ahmad.
+1. **Window glass is missing.** Share of the opening that has glass: super windscreen 7%, coupe rear 42%, sedan 79% front and 81% rear, ev 83% and 80%, super rear 82%, coupe front 92%. The cause is the `2.5 * step` filter I asked for in round 1: it also drops the long triangles of sloping glass.
+   `cars.py`, `Surf.patch` (94, 114): add a parameter `lim=2.5` and use `> lim * step`. `road_car` (244, 247, 248): pass `lim=99` in the three glass calls. After: 97 to 100% on every car.
+
+2. **super has open holes and a folded nose.** All in `cars.py`, `road_car`.
+   - An open slot under both side windows; the passenger's leg and the dashboard show through it. The cockpit cut is up to 63 mm wider than the cabin. Line 239: use `zt = min(W * .80, min(w_at(x) for x in np.linspace(rb + .1, rf - .1, 20)) * cw - .035)` for the `tub` prism, `-zt` to `zt`. Line 222: `+ .012` becomes `+ c.get("winlift", .012)`, with `winlift=.045` for super.
+   - A spike-shaped hole in the rear pillar. Line 230: `w_at(xb)` becomes `min(w_at(xb), w_at(xt))`.
+   - Inside-out paint at y .34-.39 across the nose, and a crumpled corner. Lines 198-199: add `q = min(1, (yb - s) / .42)` and multiply the seven offsets (.04, .16, .03, .04, .14, .075, .025) by `q`. This also removes the crease on the sedan and compact noses.
+
+3. **Tyres come out through the body side while driving.** The springs lift the wheel 8 cm or more for 36% of the driving time on the minibus and 16% on ahmad (stage 1), and the tread then shows over the panel (`hunt.png`). Tyres stand up to 60 mm outside the flank (minibus .920 against .860).
+   `hills/draw.c`, `vis[]`, `zr, zf`: salam .67, .67; ahmad .72, .72; wanit .74, .74; minibus .72, .72; coupe .79, .78; super .82, .78. For the other cars: half track = .985 `hw` - .025 - half the tyre width. After: the tyre goes up behind the panel (`hunt4.png`).
+
+4. **Front lamps and dark trims are torn.** Body paint shows through the chrome on sedan, compact, coupe and muscle; small shards on wanit, suv and minibus. The patch grid is too coarse for curved noses.
+   - `lamp` (320, 322, 334, 335): `step` .02 and `lim=5` in all four calls; offsets .003, .008, .024 and .010. Disc offsets (325): .017, .016, .013, .010.
+   - `grille` (337): offset .005, step .025, `lim=5`. Sill strip (276): offset .008, step .04, `lim=6`.
+   - `Surf.seam` (128): `off=.0025, step=.015`; door lines now break near the top on every car.
+   - `carlist.py`, `d_sedan` fog-lamp panel (49): offset .008, step .02, `lim=6`.
+
+5. **Loose parts.**
+   - `carlist.py`, `moto` (118-130): dirt tail lamp floats 62 mm behind the mudguard; shift it by .13 instead of .18, lower it .05, and end it at `-.77`. Dirt side panels z .15 to .128. Mudguard stays start at `(.605, r + .30, z * .09)`. Add a cross tube at (-.46, .765 + up), .24 long, for the rear springs.
+   - `tractor` (134-139): canopy posts end in the air. Rear posts start at `(-1.01, 1.32)`, front posts at `(.06, 1.24, z * .21)`, fender brackets at `(-1.02, .92, z * .24)`. Fender stays run `(-1.02, 1.32, z * .48)` to `(-1.47, 1.24, z * .66)`. Louvres z .262-.278, now 18 mm off the bonnet. Exhaust starts at y 1.27, indicators at y 1.33, seat back at y 1.14.
+   - `cars.py`, `plate` (317): the backing starts at `x - s * .045`; plates now hang 5-20 mm off the bumper on salam, ahmad, wanit, coupe, minibus and truck. Wipers (253): `nn * .008` to `nn * .001`.
+
+6. **Wheel liners show as black flags.** They stand 21-80 mm outside the sill on every car, and hang 20 mm below it (truck 120). `cars.py` 288: `zo = w_at(x) * .895`, and `a0 = math.asin(max(-.95, min(.95, (sill - wr) / R)))`. Line 237: arch angle .45 to .62, 32 points; super keeps a strip of floor that cuts through its tyres.
+
+7. **coupe rear bench goes through the rear window** once the glass is back. `carlist.py` 161: add `rows=(-1.10,)`. Its fuel flap line is torn at the shoulder: `cars.py` 305, `+ .02` to `- .02`.
+
+8. **super nose trims** (`carlist.py`, `super_d`).
+   - Splitter hangs up to 60 mm under the nose (90): box from `(x1 - .30, .20, -.62)` to `(x1 + .01, .265, .62)`.
+   - Intakes have body paint inside (87): y .295-.365, offset .010, step .02, `lim=6`.
+   - Lamp slits are broken (86): offset .010, step .02, `lim=6`.
+   - Side intake runs into the arch (88): its two rear points become (-.80, .46) and (-.96, .70).
+
+## Outside my remit
+The passenger's shoes hang below the floor of salam and coupe. This comes from the `sit` pose in `tools/people.py`, not from the cars.
 
 القرار: مرفوض

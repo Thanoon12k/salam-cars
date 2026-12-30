@@ -30,9 +30,9 @@ def write(name, a, fmt, srgb=True, minsize=4, cutout=False, mipf=None):
         f.write(b"TEX1" + struct.pack("<IIII", 0 if fmt == "DXT1" else 1, w, h, len(mips)) + b"".join(mips))
 def load(p, size, mode="RGB"): return np.asarray(Image.open(p).convert(mode).resize((size, size), Image.LANCZOS), np.float32) / 255
 # optional grading: (saturation, gain rgb)
-GRADE = {"trail": (.80, (1.02, .98, .92)), "dustroad": (.75, (1.10, 1.06, 1.0)), "marshroad": (.85, (1.05, 1.0, .92)), "sandroad": (.75, (1.05, 1.02, .96)), "brick": (1.0, (1.06, 1.0, .88)), "plaster": (1, (1.32, 1.22, 1.05)), "sand": (1.05, (1.12, 1.1, 1.02)), "dune": (1.0, (1.12, 1.08, 1.0)), "snow": (.5, (1.36, 1.38, 1.42)), "plaster2": (1, (1.15, 1.12, 1.05)), "grass": (.95, (1.0, 1.18, 1.0)), "asphalt": (.6, (.92, .92, .94)), "pavers": (.8, (1.2, 1.17, 1.1)), "concrete": (.8, (1.1, 1.08, 1.05))}
+GRADE = {"adobe": (.75, (.98, .93, .86)), "btile": (.80, (.62, .80, .92)), "tin": (.6, (.86, .87, .88)), "clay": (.72, (1.0, .97, .92)), "lime": (.8, (.90, .88, .83)), "sidewalk": (.8, (1.02, 1.0, .95)), "road": (.5, (.80, .80, .81)), "trail": (.80, (1.02, .98, .92)), "dustroad": (.75, (1.10, 1.06, 1.0)), "marshroad": (.85, (1.05, 1.0, .92)), "sandroad": (.75, (1.05, 1.02, .96)), "brick": (1.0, (1.06, 1.0, .88)), "plaster": (1, (1.32, 1.22, 1.05)), "sand": (1.05, (1.12, 1.1, 1.02)), "dune": (1.0, (1.12, 1.08, 1.0)), "snow": (.5, (1.36, 1.38, 1.42)), "plaster2": (1, (1.15, 1.12, 1.05)), "grass": (.95, (1.0, 1.18, 1.0)), "asphalt": (.6, (.92, .92, .94)), "pavers": (.8, (1.2, 1.17, 1.1)), "concrete": (.8, (1.1, 1.08, 1.05))}
 def tex(n):
-    d = load(f"{SRC}/tex/{n}_d.jpg", 1024)
+    N = min(1024, Image.open(f"{SRC}/tex/{n}_d.jpg").size[0]); d = load(f"{SRC}/tex/{n}_d.jpg", N)
     if n in GRADE:
         s, g = GRADE[n]; l = d.mean(-1, keepdims=True); d = np.clip((l + (d - l) * s) * np.array(g), 0, 1)
     write(n, d, "DXT1")
