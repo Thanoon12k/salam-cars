@@ -197,6 +197,8 @@ void gpu_frame_begin(int w, int h) {
 static float pl[6][4];
 static void planes(const M4 *m) { int i, k; for (i = 0; i < 6; i++) { float s = i & 1 ? -1 : 1, l; int r = i / 2; for (k = 0; k < 4; k++) pl[i][k] = m->m[k * 4 + 3] + s * m->m[k * 4 + r]; l = 1 / sqrtf(pl[i][0] * pl[i][0] + pl[i][1] * pl[i][1] + pl[i][2] * pl[i][2]); for (k = 0; k < 4; k++) pl[i][k] *= l; } }
 static int vis(const Item3 *t, int np) { int i; for (i = 0; i < np; i++) if (pl[i][0] * t->x + pl[i][1] * t->y + pl[i][2] * t->z + pl[i][3] < -t->rad) return 0; return 1; }
+/* lamps reach only so far: whatever stands outside of all of them is drawn with the day program, half as long and the same picture */
+static u8 lamp[6000]; static int lamplit(const Item3 *t) { int i; for (i = 0; i < r_nlights; i++) { const Light3 *l = &r_lights[i]; float x = t->x - l->p.x, y = t->y - l->p.y, z = t->z - l->p.z, r = l->r + t->rad + 1; if (x * x + y * y + z * z < r * r) return 1; } return 0; }
 static int order[6000]; static float okey[6000]; static int cmp(const void *a, const void *b) { float x = okey[*(int *)a], y = okey[*(int *)b]; return x < y ? -1 : x > y; }
 static void rows4(const M4 *m, float *o) { int r, c; for (r = 0; r < 4; r++) for (c = 0; c < 4; c++) o[r * 4 + c] = m->m[c * 4 + r]; }
 static void fogvars(float *p) { p[0] = r_env.fog_density; p[1] = r_env.fog_height > 0 ? r_env.fog_height : 1; p[2] = r_env.low[0]; p[3] = r_env.low[1] > 0 ? r_env.low[1] : 1; }
@@ -245,10 +247,10 @@ void gpu_view(const View3 *v, const Item3 *it, int n) {
     rsxSetPolygonOffsetFillEnable(ctx, GCM_FALSE); rsxSetWaitForIdle(ctx); rsxInvalidateTextureCache(ctx, GCM_INVALIDATE_TEXTURE);
     /* ---- colour ---- */
     surface(coloff, 2 * W * 4, GCM_SURFACE_DIAGONAL_CENTERED_2, zoff, 2 * W * 4, W, H, 1); rsxSetColorMask(ctx, GCM_COLOR_MASK_R | GCM_COLOR_MASK_G | GCM_COLOR_MASK_B | GCM_COLOR_MASK_A); viewport(v->x, v->y, v->w, v->h); rsxClearSurface(ctx, GCM_CLEAR_Z); planes(&vpm); for (i = 0; i < 8; i++) bound[i] = -1;
-    for (i = 0; i < n; i++) if (it[i].mesh->gpu && vis(&it[i], 6)) { v3 d = V(it[i].x - v->eye.x, it[i].y - v->eye.y, it[i].z - v->eye.z); int fl = it[i].mtl->flags; float ds = vdot(d, d); order[no++] = i; okey[i] = fl & (MF_GLASS | MF_BLEND) ? 4e9f - ds : fl & (MF_WORLDUV | MF_SPLAT) ? 2e9f + ds : fl & MF_CUTOUT ? 1e9f + ds : ds; }
-    qsort(order, no, sizeof(int), cmp); bind(2, shtex_); bind(3, env_for[r_sky.tex.id & 255]); { int sky = 0, mode = -1, night = r_nlights > 0; const Mtl *last = 0;
+    for (i = 0; i < n; i++) if (it[i].mesh->gpu && vis(&it[i], 6)) { v3 d = V(it[i].x - v->eye.x, it[i].y - v->eye.y, it[i].z - v->eye.z); int fl = it[i].mtl->flags; float ds = vdot(d, d); order[no++] = i; lamp[i] = r_nlights && (fl & (MF_GLASS | MF_BLEND) || lamplit(&it[i])); okey[i] = fl & (MF_GLASS | MF_BLEND) ? 4e9f - ds : (fl & (MF_WORLDUV | MF_SPLAT) ? 2e9f + ds : fl & MF_CUTOUT ? 1e9f + ds : ds) + (r_nlights && !lamp[i] ? 5e8f : 0); }
+    qsort(order, no, sizeof(int), cmp); bind(2, shtex_); bind(3, env_for[r_sky.tex.id & 255]); { int sky = 0, mode = -1; const Mtl *last = 0;
       for (k = 0; k <= no; k++) {
-        const Item3 *t = k < no ? &it[order[k]] : 0; int fl = t ? t->mtl->flags : 0, tr = !t || (fl & (MF_GLASS | MF_BLEND)), m, F, vpn;
+        const Item3 *t = k < no ? &it[order[k]] : 0; int fl = t ? t->mtl->flags : 0, tr = !t || (fl & (MF_GLASS | MF_BLEND)), night = t && lamp[order[k]], m, F, vpn;
         if (tr && !sky) { v3 s = vnorm(vcross(f, v->up)), u = vcross(s, f); float ty = tanf(v->fovy / 2), tx = ty * v->w / v->h; sky = 1; usev(V_quad); usef(F_sky); s = vmul(s, tx); u = vmul(u, ty); q[0] = s.x; q[1] = s.y; q[2] = s.z; q[3] = 0; q[4] = u.x; q[5] = u.y; q[6] = u.z; q[7] = 0; q[8] = f.x; q[9] = f.y; q[10] = f.z; q[11] = 0; vset(U_uR, q, 3); bind(0, r_sky.tex.id); rsxSetCullFaceEnable(ctx, GCM_FALSE); rsxSetDepthWriteEnable(ctx, GCM_FALSE); rsxSetBlendEnable(ctx, GCM_FALSE); full_tri(); mode = -1; last = 0; }
         if (!t || list_full()) break;
         m = tr ? 2 : fl & (MF_CUTOUT | MF_TWOSIDED) ? 1 : 0; if (m != mode) { mode = m; rsxSetBlendEnable(ctx, m == 2); if (m == 2) rsxSetBlendFunc(ctx, GCM_SRC_ALPHA, GCM_ONE_MINUS_SRC_ALPHA, GCM_ONE, GCM_ONE_MINUS_SRC_ALPHA); rsxSetDepthWriteEnable(ctx, m != 2); rsxSetCullFaceEnable(ctx, m != 1); }

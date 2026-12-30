@@ -69,7 +69,7 @@ static void tick_car(void) {
         if (ready[i]) continue;
         if (np == 1 && (nv & BIT(B_TR))) { hero_solo ^= 1; snd_play(SFX_SELECT, .6f, 0); }
         if (LF_ || RT_) mv(&cur[i], LF_ ? 1 : -1, NCARS);
-        if (UP_) mv(&col[i], -1, 5); if (DN_) mv(&col[i], 1, 5);
+        if (UP_) mv(&col[i], -1, 5); if (DN_) mv(&col[i], 1, 5); if (garage && !col[i]) col[i] = UP_ ? 4 : 1;
         if (OK) {
             if (!owned) { if (money >= cars[c].price) { money -= cars[c].price; own_car |= 1 << c; snd_play(SFX_CASH, 1, 0); say("مبروك السيارة الجديدة!"); save(); } else { snd_play(SFX_BACK, .8f, 0); say("فلوسك ما تكفي، اطلعلك طلعة وارجع"); } }
             else if (col[i] == 0) { if (garage) continue; ready[i] = 1; snd_play(SFX_SELECT, .9f, 0); }
@@ -85,7 +85,7 @@ void game_tick(void) {
     case S_MODE: { int n = plat_is_console() ? 5 : 6;
         if (UP_) mv(&sel, -1, n); if (DN_) mv(&sel, 1, n); if (BACK) { snd_play(SFX_BACK, .7f, 0); go(S_TITLE); break; }
         if (OK) { snd_play(SFX_SELECT, .8f, 0); garage = 0; ready[0] = ready[1] = 0; col[0] = col[1] = 0; cur[0] = last_car[0]; cur[1] = last_car[1];
-            if (sel < 3) { sel_mode = sel; go(S_STAGE); sel = sel_stage; } else if (sel == 3) { garage = 1; sel_mode = 0; go(S_CAR); } else if (sel == 4) go(S_SET); else quitf = 1; }
+            if (sel < 3) { sel_mode = sel; go(S_STAGE); sel = sel_stage; } else if (sel == 3) { garage = 1; col[0] = 1; sel_mode = 0; go(S_CAR); } else if (sel == 4) go(S_SET); else quitf = 1; }
         break; }
     case S_STAGE: if (LF_) mv(&sel, 1, NSTAGES); if (RT_) mv(&sel, -1, NSTAGES); if (sel_mode == MODE_RACE && (UP_ || DN_)) { rlen = (rlen + (UP_ ? 1 : 2)) % 3; snd_play(SFX_CLICK, .7f, 0); }
         if (BACK) { snd_play(SFX_BACK, .7f, 0); go(S_MODE); break; }
@@ -93,7 +93,7 @@ void game_tick(void) {
         break;
     case S_CAR: tick_car(); break;
     case S_PLAY: { int i;
-        if (anyp() & BIT(B_START)) { quiet(); snd_play(SFX_CLICK, .8f, 0); go(S_PAUSE); break; }
+        if (anyp() & BIT(B_START) || plat_stop) { quiet(); snd_play(SFX_CLICK, .8f, 0); go(S_PAUSE); break; }
         drive(); for (i = 0; i < nplayers; i++) if (pads[i].pressed & BIT(B_TR)) snd_play(P[i].who ? SFX_HORN2 : SFX_HORN, .8f, nplayers > 1 ? (i ? -.4f : .4f) : 0);
         sim_tick(); cam();
         for (i = 0; i < nplayers; i++) { float r = P[i].dead && P[i].deadt < .35f ? 1 : 0; if (P[i].ground[0] > 0 && P[i].airt == 0 && fabsf(P[i].headvy) > 1.2f) r = mx(r, .4f); pads[i].rumble = r; }
@@ -124,7 +124,7 @@ static View mkview(int i, float vx, float vy, float vw, float vh) { View v; Play
 static void gauge(float x, float y, float r, float f, uint32_t c) { g_circle(x, y, r + 6, PAN); g_arc(x, y, r - 5, 7, PI * .75f, PI * 2.25f, RGB(66, 82, 90)); if (f > .01f) g_arc(x, y, r - 5, 7, PI * .75f, PI * (.75f + 1.5f * f), c); }
 /* one player's display inside the rectangle; the driver sits on the right, as the text runs */
 static void hud(int i, float x, float y, float w, float h, int full) {
-    Player *p = &P[i]; char b[96]; float f = p->fuel / p->fuelmax, R = x + w, cx = x + w / 2, cy = y + h * .30f; int race = mode == MODE_RACE; uint32_t fc = f > .5f ? RGB(111, 178, 106) : f > .22f ? RGB(226, 168, 58) : RGB(224, 88, 72);
+    Player *p = &P[i]; char b[96]; float f = p->fuel / p->fuelmax, R = x + w, cx = x + w / 2, cy = y + h * .30f; int race = mode == MODE_RACE; if (st == S_RESULT) return; uint32_t fc = f > .5f ? RGB(111, 178, 106) : f > .22f ? RGB(226, 168, 58) : RGB(224, 88, 72);
     panel(R - 318, y, 318, 88, 0); g_ring(R - 46, y + 44, 38, 4, PC[p->who]); draw_portrait(p->who, R - 46, y + 44, 35, p->dead ? 2 : 1);
     if (!race) { float bx = R - 302, bw = 206; g_rrect(bx, y + 12, bw, 30, 8, RGB(48, 62, 70)); if (f > .03f && (f > .22f || ((int)(T * 5) & 1))) g_rrect(bx + 3, y + 15, (bw - 6) * f, 24, 6, fc); g_texto(bx + bw / 2, y + 27, 24, WH, INK, A_CENTER, "بانزين"); g_circle(R - 288, y + 64, 11, GOLD); num(b, sizeof b, p->coins + p->bonus); g_text(R - 270, y + 64, 28, WH, A_LEFT, b); g_text(R - 96, y + 64, 24, PC[p->who], A_RIGHT, PN[p->who]); }
     else { int place = nplayers > 1 && P[!i].b.x > p->b.x ? 2 : 1; float t = p->finished ? p->finish : game_time; if (p->finished) place = p->place; g_text(R - 96, y + 28, 30, place == 1 ? GOLD : WH, A_RIGHT, nplayers < 2 ? "سباق" : place == 1 ? "الأول" : "الثاني"); snprintf(b, sizeof b, "%d.%02d", (int)t, (int)(t * 100) % 100); g_text(R - 302, y + 28, 28, WH, A_LEFT, b); g_text(R - 96, y + 64, 24, PC[p->who], A_RIGHT, PN[p->who]); }
@@ -147,7 +147,7 @@ static void draw_play(void) {
         View v = mkview(0, 0, 0, 1280, 720); float a = P[0].b.x, b = P[1].b.x, gap = fabsf(a - b); static float sz = 40; v.x = (a + b) * .5f + 2.4f; v.y = (P[0].camy + P[1].camy) * .5f; v.cx = 640; v.z = 1280 / (gap + 17); if (v.z > 48) v.z = 48; sz += (v.z - sz) * .06f; v.z = sz;
         draw_world(&v, 0); tags(); hud(0, 660, 36, 556, 648, 0); hud(1, 64, 36, 556, 648, 0); if (help) { keys(0, 940, 662); keys(1, 340, 662); }
     }
-    if (countdown > 0) { char b[8]; int c = (int)countdown; float f = countdown - c; snprintf(b, sizeof b, "%d", c); if (c > 0) g_texto(640, 330, 120 + f * 50, GOLD, INK, A_CENTER, b); } else if (mode == MODE_RACE && game_time < .9f) g_texto(640, 330, 130, GOOD, INK, A_CENTER, "يلا!");
+    if (countdown > 0) { char b[8]; int c = (int)countdown; float f = countdown - c; snprintf(b, sizeof b, "%d", c); if (c > 0) { if (nplayers > 1 && shared_mix > .5f) { g_texto(640, 176, 90 + f * 40, GOLD, INK, A_CENTER, b); g_texto(640, 536, 90 + f * 40, GOLD, INK, A_CENTER, b); } else g_texto(640, 330, 120 + f * 50, GOLD, INK, A_CENTER, b); } } else if (mode == MODE_RACE && game_time < .9f) g_texto(640, 330, 130, GOOD, INK, A_CENTER, "يلا!");
 }
 static void logo(float y, float s) { g_texto(640, y, 88 * s, WH, INK, A_CENTER, "سلام وأحمد"); g_texto(640, y + 74 * s, 44 * s, GOLD, INK, A_CENTER, "طلعات وگلبات"); }
 static void menu_items(const char *const *it, int n, float cx, float y, float w, float h) { int i; for (i = 0; i < n; i++) { float yy = y + i * (h + 10); int hot = i == sel; panel(cx - w / 2, yy, w, h, hot); g_text(cx, yy + h / 2, 30, hot ? INK : WH, A_CENTER, it[i]); } }
@@ -162,14 +162,14 @@ static void draw_carsel(void) {
         if (!own) { num(b, 40, d->price); strcat(b, " دينار"); g_texto(vx + vw / 2, vy + vh - 34, 32, money >= d->price ? GOOD : BAD, INK, A_CENTER, b); }
         g_text(tc, ty, 34, GOLD, A_CENTER, d->name); g_text(tc, ty + 34, 24, SUB, A_CENTER, d->desc);
         if (own) for (u = garage; u < 5; u++) {
-            float rh = np == 1 ? 66 : 38, ry = ty + (np == 1 ? 66 : 54) + u * (rh + (np == 1 ? 10 : 4)), rx = tx + 16, rw = tw - 32; int hot = (col[i] == u || (garage && !col[i] && u == 1)) && !ready[i], k; uint32_t tc2 = hot ? INK : WH;
+            float rh = np == 1 ? 66 : 38, ry = ty + (np == 1 ? 66 : 54) + u * (rh + (np == 1 ? 10 : 4)), rx = tx + 16, rw = tw - 32; int hot = col[i] == u && !ready[i], k; uint32_t tc2 = hot ? INK : WH;
             g_rrect(rx, ry, rw, rh, 10, hot ? GOLD : ALPHA(WH, 22));
             if (u == 0) g_text(tc, ry + rh / 2, 26, ready[i] ? GOOD : tc2, A_CENTER, ready[i] ? "جاهز! ننتظر الثاني..." : "يلا نطلع!");
             else { int l = upg[c][u - 1]; float ly = np == 1 ? ry + 22 : ry + rh / 2, by = np == 1 ? ry + 46 : ry + rh / 2 - 7, bx = np == 1 ? rx + rw - 14 : rx + rw - 176, bw = np == 1 ? 34 : 22; g_text(rx + rw - 14, ly, 24, tc2, A_RIGHT, upg_name[u - 1]); for (k = 0; k < MAXLVL; k++) g_rrect(bx - (k + 1) * bw + 4, by, bw - 5, 14, 4, k < l ? hot ? RGB(40, 92, 60) : GOOD : hot ? RGB(196, 146, 52) : RGB(62, 78, 86)); if (l < MAXLVL) num(b, sizeof b, upcost(c, u - 1)); else snprintf(b, sizeof b, "كامل"); g_text(rx + 14, ly, 24, hot ? INK : l < MAXLVL && money < upcost(c, u - 1) ? BAD : GOLD, A_LEFT, b); }
-        } else { float ry = ty + (np == 1 ? 190 : 110); g_rrect(tc - 150, ry, 300, 60, 14, money >= d->price ? GOOD : RGB(150, 160, 164)); g_text(tc, ry + 30, 28, INK, A_CENTER, "\x01 اشتريها"); }
+        } else { float ry = ty + (np == 1 ? 190 : 110); g_rrect(tc - 150, ry, 300, 60, 14, money >= d->price ? GOOD : RGB(150, 160, 164)); g_text(tc, ry + 30, 28, INK, A_CENTER, "\x01 اشتري"); }
         if (np > 1) hintat(x + w / 2, 662, "\x0f \x10 السيارة  \x0d \x0e التطوير  \x01 اختيار  \x02 رجوع");
     }
-    g_btn_player = 0; if (np == 1) hint(garage ? "\x0f \x10 السيارة   \x0d \x0e التطوير   \x04 تبديل البطل   \x01 طور   \x02 رجوع" : "\x0f \x10 السيارة   \x0d \x0e التطوير   \x04 تبديل البطل   \x01 اختيار   \x02 رجوع"); else if (toastt > 0) { float w = g_textw(toast, 28); g_rrect(640 - w / 2 - 26, 84, w + 52, 46, 14, GOLD); g_text(640, 107, 28, INK, A_CENTER, toast); }
+    g_btn_player = 0; if (np == 1) hint(garage ? "\x0f \x10 السيارة   \x0d \x0e القطعة   \x04 تبديل البطل   \x01 تطوير   \x02 رجوع" : "\x0f \x10 السيارة   \x0d \x0e التطوير   \x04 تبديل البطل   \x01 اختيار   \x02 رجوع"); else if (toastt > 0) { float w = g_textw(toast, 28); g_rrect(640 - w / 2 - 26, 84, w + 52, 46, 14, GOLD); g_text(640, 107, 28, INK, A_CENTER, toast); }
 }
 void game_loading(void) { g_begin(); g_rect(-400, -400, 2080, 1520, INK); g_text(640, 330, 72, WH, A_CENTER, "سلام وأحمد"); g_text(640, 404, 36, GOLD, A_CENTER, "دا نسخن المكاين..."); }
 void game_draw(void) {
@@ -182,15 +182,15 @@ void game_draw(void) {
     case S_STAGE: { dim(150); title("وين نطلع؟"); purse(64, 40); for (i = 0; i < NSTAGES; i++) { static float sm[NSTAGES]; float tg = 640 - (i - sel) * 392.f, x, w, h, y, k; char b[80]; int own = own_stage >> i & 1; if (sm[i] == 0) sm[i] = tg; sm[i] += (tg - sm[i]) * .22f; x = sm[i]; k = 1 - fabsf(x - 640) / 392; if (k < 0) k = 0; w = 320 + 160 * k; h = w * 9 / 16; y = 300 - h / 2; if (x < -300 || x > 1580) continue;
             g_rrect(x - w / 2 - 5, y - 5, w + 10, h + 10, 15, i == sel ? GOLD : RGB(58, 74, 82)); draw_stage_thumb(i, x - w / 2, y, w, h, own); if (!own) { num(b, 40, stages[i].price); strcat(b, " دينار"); g_texto(x, y + h / 2, 34, money >= stages[i].price ? GOOD : BAD, INK, A_CENTER, b); }
             g_texto(x, y + h + 36, i == sel ? 36 : 28, i == sel ? GOLD : WH, INK, A_CENTER, stages[i].name); if (i == sel) { g_text(x, y + h + 76, 26, WH, A_CENTER, stages[i].desc); b[0] = 0; if (sel_mode == MODE_RACE) snprintf(b, sizeof b, "طول السباق: %d م", rlen == 0 ? 500 : rlen == 1 ? 1000 : 2000); else if (best[i]) snprintf(b, sizeof b, "أحسن مسافة: %d م", best[i]); if (b[0]) g_text(x, y + h + 114, 26, PC[0], A_CENTER, b); } }
-        hint(sel_mode == MODE_RACE ? "\x0f \x10 الخارطة      \x0d \x0e طول السباق      \x01 اختيار      \x02 رجوع" : "\x0f \x10 تبديل الخارطة      \x01 اختيار      \x02 رجوع"); break; }
+        hint(!(own_stage >> sel & 1) ? "\x0f \x10 تبديل الخارطة      \x01 افتحها      \x02 رجوع" : sel_mode == MODE_RACE ? "\x0f \x10 الخارطة      \x0d \x0e طول السباق      \x01 اختيار      \x02 رجوع" : "\x0f \x10 تبديل الخارطة      \x01 اختيار      \x02 رجوع"); break; }
     case S_CAR: draw_carsel(); break;
     case S_PAUSE: { static const char *it[] = {"نكمل", "من الأول", "القائمة"}; dim(150); title("استراحة چاي"); menu_items(it, 3, 640, 240, 420, 66); hint("\x0d \x0e فوگ وجوه      \x01 اختيار      \x02 رجوع"); break; }
     case S_RESULT: { static const char *it[] = {"مرة ثانية", "الكراج والسيارات"}; char b[96]; dim(165);
         title(mode == MODE_RACE && nplayers > 1 ? (winner_prev ? "فاز أحمد بالسباق!" : "فاز سلام بالسباق!") : newbest ? "رقم قياسي جديد!" : mode == MODE_RACE ? "خلص السباق" : P[0].dead == DEAD_FUEL ? "خلص البانزين" : "خلصت الطلعة");
         for (i = 0; i < nplayers; i++) { Player *p = &P[i]; float w = 500, x = nplayers == 1 ? 390 : i ? 110 : 670, y = 112; int k = 0; panel(x, y, w, 424, 0); g_ring(x + w - 74, y + 72, 55, 4, PC[p->who]); draw_portrait(p->who, x + w - 74, y + 72, 52, 1); g_text(x + w - 146, y + 54, 36, PC[p->who], A_RIGHT, PN[p->who]); g_text(x + w - 146, y + 94, 24, SUB, A_RIGHT, cars[p->car].name);
 #define ROW(l, ...) do { snprintf(b, sizeof b, __VA_ARGS__); g_text(x + w - 28, y + 166 + k * 40, 26, SUB, A_RIGHT, l); g_text(x + 28, y + 166 + k * 40, 28, WH, A_LEFT, b); k++; } while (0)
-            if (mode == MODE_RACE) { if (p->finished) ROW("الوقت", "%d.%02d", (int)p->finish, (int)(p->finish * 100) % 100); else ROW("الوقت", "ما وصل"); } ROW("المسافة", "%d م", (int)p->dist); ROW("الفلوس", "%d", p->coins); ROW("الحركات", "%d", p->bonus); if (nplayers > 1 && mode == MODE_RACE) ROW("مرات الفوز", "%d", wins[i]); else ROW("الگلبات", "%d", p->flips);
-            g_rect(x + 28, y + 366, w - 56, 2, RGB(70, 86, 94)); snprintf(b, sizeof b, "+%d", earned[i]); g_text(x + w - 28, y + 396, 28, GOLD, A_RIGHT, "المجموع"); g_text(x + 28, y + 396, 32, GOLD, A_LEFT, b); }
+            if (mode == MODE_RACE) { if (p->finished) ROW("الوقت", "%d.%02d", (int)p->finish, (int)(p->finish * 100) % 100); else ROW("الوقت", "ما وصل"); } ROW("المسافة", "%d م", (int)p->dist); { char q[24]; num(q, sizeof q, p->coins); ROW("الفلوس", "%s", q); num(q, sizeof q, p->bonus); ROW("الحركات", "%s", q); } if (nplayers > 1 && mode == MODE_RACE) ROW("مرات الفوز", "%d", wins[i]); else ROW("الگلبات", "%d", p->flips);
+            g_rect(x + 28, y + 366, w - 56, 2, RGB(70, 86, 94)); b[0] = '+'; num(b + 1, sizeof b - 1, earned[i]); g_text(x + w - 28, y + 396, 28, GOLD, A_RIGHT, "المجموع"); g_text(x + 28, y + 396, 32, GOLD, A_LEFT, b); }
         for (i = 0; i < 2; i++) { float x = i ? 330 : 650; int hot = sel == i; panel(x, 556, 300, 60, hot); g_text(x + 150, 586, 30, hot ? INK : WH, A_CENTER, it[i]); } purse(64, 40); hint("\x0f \x10 تبديل      \x01 اختيار      \x02 القائمة"); break; }
     case S_SET: { char a[4][96]; const char *it[4]; dim(110); title("الإعدادات"); snprintf(a[0], 96, "الموسيقى: %s", music_on ? "شغالة" : "مطفية"); snprintf(a[1], 96, "الأصوات: %s", sfx_on ? "شغالة" : "مطفية"); snprintf(a[2], 96, "لعب اثنين: %s", split ? "شاشة مقسومة دايما" : "شاشة وحدة، تنقسم من يبتعدون"); snprintf(a[3], 96, "رجوع"); for (i = 0; i < 4; i++) it[i] = a[i]; menu_items(it, 4, 640, 210, 640, 66); hint("\x0d \x0e فوگ وجوه      \x01 تغيير      \x02 رجوع"); break; }
     }

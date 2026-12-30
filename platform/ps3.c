@@ -19,7 +19,7 @@ SYS_PROCESS_PARAM(1001, 0x100000)
 Pad pads[2]; int two_players;
 uint32_t *fb; int fb_w = 1280, fb_h = 720, fb_stride = 1280;
 int r_w = 1280, r_h = 720; uint32_t *gpu_ui(void); void gpu_finish(void); unsigned gpu_vram_kb(void);
-static volatile int quit;
+static volatile int quit, menu; int plat_stop;
 const char *plat_asset(const char *f) { static char p[300]; snprintf(p, sizeof p, "/dev_hdd0/game/%s/USRDIR/assets/%s", game_id, f); return p; }
 int plat_is_console(void) { return 1; }
 double plat_time(void) { u64 s, n; sysGetCurrentTime(&s, &n); return (double)s + n * 1e-9; }
@@ -31,8 +31,8 @@ int plat_save(const char *t) {
     f = fopen(tmp, "wb"); if (!f) return 0; ok = fwrite(t, 1, n, f) == n; if (fclose(f)) ok = 0;
     if (!ok) return 0; remove(path); return rename(tmp, path) == 0;
 }
-int plat_load(char *b, int cap) { FILE *f = fopen(path, "rb"); int n; if (!f) return 0; n = (int)fread(b, 1, cap - 1, f); if (n < 0) n = 0; b[n] = 0; fclose(f); return n; }
-static void sys_cb(u64 st, u64 p, void *u) { (void)p; (void)u; if (st == SYSUTIL_EXIT_GAME) quit = 1; }
+int plat_load(char *b, int cap) { FILE *f = fopen(path, "rb"); int n; if (!f) { char tmp[300]; snprintf(tmp, sizeof tmp, "%s.tmp", path); f = fopen(tmp, "rb"); } if (!f) return 0; n = (int)fread(b, 1, cap - 1, f); if (n < 0) n = 0; b[n] = 0; fclose(f); return n; }
+static void sys_cb(u64 st, u64 p, void *u) { (void)p; (void)u; if (st == SYSUTIL_EXIT_GAME) quit = 1; if (st == SYSUTIL_MENU_OPEN) menu = plat_stop = 1; if (st == SYSUTIL_MENU_CLOSE) menu = 0; }
 
 static void picture(void (*draw)(void)) { gpu_frame_begin(r_w, r_h); fb = gpu_ui(); memset(fb, 0, 1280 * 720 * 4); draw(); gpu_frame_end(fb, 1280, 720); }
 /* ---- audio ---- */
@@ -57,12 +57,15 @@ static void audio_init_(void) {
 /* ---- pads ---- */
 static uint32_t prev[2], edge_[2], heldc[2]; static float sx_[2][4], tr_[2][2]; static float lastr[2];
 static float stick(int v) { float f = (v - 128) / 127.f, m = fabsf(f); if (m < .22f) return 0; m = (m - .22f) / .78f; if (m > 1) m = 1; return f < 0 ? -m : m; }
+static int port[2] = {-1, -1};      /* the socket of each player: a pad stays with its player when the other one goes away */
 static void poll(void) {
-    padInfo inf; padData d; int i, n = 0; ioPadGetInfo(&inf);
-    pads[0].connected = pads[1].connected = 0;
-    for (i = 0; i < 7 && n < 2; i++) if (inf.status[i]) {
-        uint32_t h = 0; int q = n++; Pad *P = &pads[q]; P->connected = 1; memset(&d, 0, sizeof d);
-        ioPadGetData(i, &d);
+    padInfo inf; padData d; int i, q; memset(&inf, 0, sizeof inf); ioPadGetInfo(&inf);
+    for (q = 0; q < 2; q++) if (port[q] >= 0 && !inf.status[port[q]]) { port[q] = -1; if (!q || two_players) plat_stop = 1; }
+    if (!two_players && port[0] < 0 && port[1] >= 0) { port[0] = port[1]; port[1] = -1; }
+    for (i = 0; i < 7; i++) if (inf.status[i] && port[0] != i && port[1] != i) { if (port[0] < 0) port[0] = i; else if (port[1] < 0) port[1] = i; }
+    for (q = 0; q < 2; q++) {
+        uint32_t h = 0; Pad *P = &pads[q]; i = port[q]; P->connected = i >= 0; if (i < 0 || menu) { heldc[q] = prev[q] = edge_[q] = 0; memset(sx_[q], 0, sizeof sx_[q]); memset(tr_[q], 0, sizeof tr_[q]); P->rumble = 0; } if (i < 0) { P->held = 0; P->lx = P->ly = P->rx = P->ry = P->gas = P->brake = lastr[q] = 0; continue; }
+        memset(&d, 0, sizeof d); ioPadGetData(i, &d); if (menu) d.len = 0;
         if (d.len > 0) {
             int a = d.button[2], b = d.button[3];
             if (a & PAD_CTRL_LEFT) h |= BIT(B_LEFT); if (a & PAD_CTRL_RIGHT) h |= BIT(B_RIGHT); if (a & PAD_CTRL_UP) h |= BIT(B_UP); if (a & PAD_CTRL_DOWN) h |= BIT(B_DOWN);
@@ -77,7 +80,6 @@ static void poll(void) {
         if (P->held & BIT(B_LEFT)) P->lx = -1; if (P->held & BIT(B_RIGHT)) P->lx = 1; if (P->held & BIT(B_UP)) P->ly = -1; if (P->held & BIT(B_DOWN)) P->ly = 1;
         if (fabsf(P->rumble - lastr[q]) > .05f || (P->rumble == 0 && lastr[q] != 0)) { padActParam act; memset(&act, 0, sizeof act); act.small_motor = P->rumble > .5f; act.large_motor = (u8)(P->rumble * 220); ioPadSetActDirect(i, &act); lastr[q] = P->rumble; }
     }
-    for (i = n; i < 2; i++) { memset(&pads[i], 0, sizeof(Pad)); heldc[i] = prev[i] = edge_[i] = 0; memset(sx_[i], 0, sizeof sx_[i]); memset(tr_[i], 0, sizeof tr_[i]); }
 }
 int main(int argc, char **argv) {
     double last, acc = 0; int i; (void)argc; (void)argv;
@@ -87,7 +89,7 @@ int main(int argc, char **argv) {
     picture(game_loading); picture(game_loading); game_init(); printf("graphics memory in use: %u KB\n", gpu_vram_kb()); audio_init_(); last = plat_time();
     while (!quit && !game_wants_quit()) {
         double now; sysUtilCheckCallback(); now = plat_time(); acc += now - last; last = now; if (acc > .1) acc = .1;
-        poll(); while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge_[i]; edge_[i] = 0; } game_tick(); acc -= 1 / 60.; }
+        poll(); while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge_[i]; edge_[i] = 0; } game_tick(); plat_stop = 0; acc -= 1 / 60.; }
         picture(game_draw);
     }
     quit = 1; if (audio_ok) { u64 r; sysThreadJoin(ath, &r); audioPortStop(aport); audioRemoveNotifyEventQueue(akey); audioPortClose(aport); sysEventQueueDestroy(aq, 0); audioQuit(); }

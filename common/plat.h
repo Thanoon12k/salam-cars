@@ -13,6 +13,7 @@ typedef struct {
     float rumble;               /* written by the game, 0..1 */
 } Pad;
 extern Pad pads[2];
+extern int plat_stop;           /* one tick long: a pad went away, the console's own menu opened or the window lost the focus; a running game goes to its pause screen */
 extern int two_players;         /* set by the game: how to split the keyboard */
 
 /* provided by the game */

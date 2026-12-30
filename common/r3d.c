@@ -49,6 +49,24 @@ static void bounds(Mesh *m, const Vtx *v, int n) { float lo[3] = {1e9f, 1e9f, 1e
 Mesh r_mesh(const Vtx *v, int nv, const uint16_t *i, int ni) { Mesh m; memset(&m, 0, sizeof m); if (nv) bounds(&m, v, nv); m.nvtx = nv; m.nidx = ni; gpu_mesh_create(&m, v, nv, i, ni); return m; }
 void r_mesh_update(Mesh *m, const Vtx *v, int nv, const uint16_t *i, int ni) { if (nv) bounds(m, v, nv); m->nvtx = nv; m->nidx = ni; gpu_mesh_update(m, v, nv, i, ni); }
 void r_mesh_free(Mesh *m) { gpu_mesh_free(m); memset(m, 0, sizeof *m); }
+/* The same triangles in an order that lets the chip use its last 20 or so finished corners again: a third to a half less work per corner.
+   Fans around one corner at a time, after "Fast triangle reordering for vertex locality" (Sander, Nehab, Barczak 2007). */
+static void tri_order(uint16_t *ix, int ni) {
+    int nt = ni / 3, nv = 0, i, k, t, f = 0, clock = 21, cur = 0, nd = 0, no = 0, *mem, *first, *tri, *left, *when, *dead; uint16_t *out; uint8_t *done; if (nt < 8) return;
+    for (i = 0; i < nt * 3; i++) if (ix[i] >= nv) nv = ix[i] + 1;
+    mem = malloc(((size_t)nv * 3 + 1 + nt * 6) * sizeof(int)); out = malloc(nt * 6); done = calloc(nt, 1); if (!mem || !out || !done) { free(mem); free(out); free(done); return; }
+    first = mem; left = first + nv + 1; when = left + nv; tri = when + nv; dead = tri + nt * 3; memset(mem, 0, ((size_t)nv * 3 + 1) * sizeof(int));
+    for (i = 0; i < nt * 3; i++) left[ix[i]]++; for (i = 0; i < nv; i++) first[i + 1] = first[i] + left[i]; for (i = 0; i < nt * 3; i++) tri[first[ix[i]] + when[ix[i]]++] = i / 3; memset(when, 0, nv * sizeof(int));
+    while (f >= 0) {
+        int from = nd, best = -1, bp = -1;
+        for (i = first[f]; i < first[f + 1]; i++) if (!done[t = tri[i]]) { done[t] = 1; for (k = 0; k < 3; k++) { int v = ix[t * 3 + k]; out[no++] = v; dead[nd++] = v; left[v]--; if (clock - when[v] > 20) when[v] = clock++; } }
+        for (i = from; i < nd; i++) { int v = dead[i], p = 0; if (left[v] <= 0) continue; if (clock - when[v] + 2 * left[v] <= 20) p = clock - when[v]; if (p > bp) bp = p, best = v; }
+        while (best < 0 && nd > 0) { int v = dead[--nd]; if (left[v] > 0) best = v; }
+        while (best < 0 && cur < nv) { if (left[cur] > 0) best = cur; cur++; }
+        f = best;
+    }
+    if (no == nt * 3) memcpy(ix, out, no * 2); free(mem); free(out); free(done);
+}
 /* MDL1: nv, ni, nparts; parts {char name[24]; u32 first, count}; vtx; idx - little endian */
 static struct { char n[32]; Model *m; } moc[128]; static int nmoc;
 Model *r_model(const char *name) {
@@ -58,6 +76,7 @@ Model *r_model(const char *name) {
     nv = rd32(b + 4); ni = rd32(b + 8); np = rd32(b + 12); p = b + 16; m = calloc(1, sizeof *m); m->nparts = np > 24 ? 24 : np;
     for (i = 0; i < np; i++, p += 32) if (i < 24) { memcpy(m->part[i].name, p, 23); m->part[i].first = rd32(p + 24); m->part[i].count = rd32(p + 28); m->part[i].mtl = r_mtl(m->part[i].name); }
     if (big) { uint8_t *q = p; for (i = 0; i < nv; i++, q += 32) { int k; uint8_t t; for (k = 0; k < 3; k++) { uint32_t u = rd32(q + k * 4); memcpy(q + k * 4, &u, 4); } for (k = 12; k < 20; k += 2) { t = q[k]; q[k] = q[k + 1]; q[k + 1] = t; } for (k = 20; k < 28; k += 4) { uint32_t u = rd32(q + k); memcpy(q + k, &u, 4); } } for (i = 0; i < ni; i++, q += 2) { uint8_t t = q[0]; q[0] = q[1]; q[1] = t; } }
+    for (i = 0; i < m->nparts; i++) if (!(m->part[i].mtl->flags & (MF_BLEND | MF_GLASS)) && m->part[i].first >= 0 && m->part[i].first + m->part[i].count <= ni) tri_order((uint16_t *)(p + nv * 32) + m->part[i].first, m->part[i].count);
     m->mesh = r_mesh((Vtx *)p, nv, (uint16_t *)(p + nv * 32), ni); free(b);
     if (ni > 1800 && strlen(name) < 24 && !strstr(name, "_lo")) { Model *l; int k; char ln[32]; snprintf(ln, sizeof ln, "%s_lo", name); l = r_model(ln); if (l) { m->lo = &l->mesh; for (i = 0; i < m->nparts; i++) for (k = 0; k < l->nparts; k++) if (!strcmp(m->part[i].name, l->part[k].name)) { m->part[i].lfirst = l->part[k].first; m->part[i].lcount = l->part[k].count; } } }
     if (nmoc < 128) { snprintf(moc[nmoc].n, 32, "%s", name); moc[nmoc++].m = m; } return m;
@@ -72,6 +91,7 @@ Anim3 *r_anim(const char *name) {
     for (i = 0; i < np; i++, p += 32) if (i < 8) { memcpy(a->part[i].name, p, 23); a->part[i].first = rd32(p + 24); a->part[i].count = rd32(p + 28); a->part[i].mtl = r_mtl(a->part[i].name); if (!strncmp(a->part[i].name, "face_", 5)) { Mtl *m = a->part[i].mtl; m->albedo = r_tex(a->part[i].name); m->rough = .74f; m->flags = MF_SKIN; m->tint[0] = m->tint[1] = m->tint[2] = 1; } }
     for (i = 0; i < nc; i++, p += 16) if (i < 12) { memcpy(a->clip[i].name, p, 7); a->clip[i].first = rd32(p + 8); a->clip[i].count = rd32(p + 12); }
     st = p; ix = st + nv * 12; p = ix + ni * 2 + (ni & 1) * 2; v = malloc((size_t)nv * nf * sizeof(FVtx)); id = malloc(ni * 2); for (i = 0; i < ni; i++) id[i] = ix[i * 2] | ix[i * 2 + 1] << 8;
+    for (i = 0; i < a->nparts; i++) if (a->part[i].first >= 0 && a->part[i].first + a->part[i].count <= ni) tri_order(id + a->part[i].first, a->part[i].count);
     for (i = 0; i < nv * 12; i += 12) { u = rd32(st + i); memcpy(st + i, &u, 4); u = rd32(st + i + 4); memcpy(st + i + 4, &u, 4); }
     for (k = 0; k < nf; k++) { int lo[3] = {99999, 99999, 99999}, hi[3] = {-99999, -99999, -99999}, j; Mesh *m = &a->fr[k];
         for (i = 0; i < nv; i++, p += 10) { FVtx *q = &v[k * nv + i]; float l; int8_t *g = (int8_t *)p + 6; for (j = 0; j < 3; j++) { q->p[j] = (int16_t)(p[j * 2] | p[j * 2 + 1] << 8); if (q->p[j] < lo[j]) lo[j] = q->p[j]; if (q->p[j] > hi[j]) hi[j] = q->p[j]; } q->pad = 0; l = sqrtf(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) + 1e-6f; q->n = gpu_packn(g[0] / l, g[1] / l, g[2] / l); }

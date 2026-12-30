@@ -57,7 +57,7 @@ typedef struct Veh {
     float hit, dmg, lean, horn, siren; int keep; int job;
 } Veh;
 #define MAXV 34
-extern Veh veh[MAXV]; void veh_place(Veh *v, float x, float z, float ry); Veh *veh_new(int def, float x, float z, float ry, uint32_t paint); void veh_tick(float dt); void veh_draw(const Veh *v, v3 eye, float night); float veh_fwd(const Veh *v); void traffic_tick(float dt); uint32_t traffic_paint(int k);
+extern Veh veh[MAXV]; void veh_place(Veh *v, float x, float z, float ry); void veh_to_road(Veh *v); Veh *veh_new(int def, float x, float z, float ry, uint32_t paint); void veh_tick(float dt); void veh_draw(const Veh *v, v3 eye, float night); float veh_fwd(const Veh *v); void traffic_tick(float dt); uint32_t traffic_paint(int k);
 int box_push(float *x, float *z, float r, float y);      /* keep a walker out of walls */
 /* ---- people ---- */
 typedef struct { float x, y, z, ry, v, ph, vy; int car; int seat; int who; float act, cool, hurt; const char *clip; float camyaw, campit, look; v3 eye, at; int money0; float say; const char *msg; int coins; } Hero;
@@ -68,7 +68,7 @@ extern Ped ped[MAXP]; void ped_tick(float dt); void ped_draw(v3 eye); void hero_
 void focus_point(int i, float *x, float *z, float *vx, float *vz);
 /* ---- jobs, police ---- */
 void jobs_init(void); void jobs_tick(float dt); void jobs_draw(void); int job_near(int i); void job_start(int j, int who); void job_cancel(void); void job_hud(int who, float oy); void job_retry(void); int job_need(int j); int job_lvl(int j); int job_next(int i); int job_aim(int i, float *x, float *z); int car_need(int def); int car_price(int def); extern int car_own, retry_j; extern float retry_t; extern unsigned char job_wins[16];
-extern int job_on, job_done_mask, jobs_count; extern float job_time; extern int money; extern float wanted; const char *job_name(int j); const char *job_brief(int j); int job_target(float *x, float *z); int job_marker(int j, float *x, float *z); int job_pay(int j); void offence(float k, int who);
+extern int job_on, job_done_mask, jobs_count; extern float job_time; extern int money; extern float wanted; const char *job_name(int j); const char *job_brief(int j); int job_target(float *x, float *z); int job_marker(int j, float *x, float *z); int job_pay(int j); const char *cash(int v); void offence(float k, int who);
 void toast(const char *fmt, ...); void saybubble(const char *who, const char *s);
 extern float day_t, city_time; float night_amount(void); extern const char *pname[2]; extern const uint32_t pcol[2];
 #endif

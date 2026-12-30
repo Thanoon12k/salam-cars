@@ -5,7 +5,7 @@
 #include <string.h>
 #include "../common/plat.h"
 #include "../common/r3d.h"
-Pad pads[2]; int two_players;
+Pad pads[2]; int two_players, plat_stop;
 uint32_t *fb; int fb_w = 1920, fb_h = 1080, fb_stride = 1920;
 static int want_h = 1080; static SDL_GameController *gc[2]; static int used_pad[2];
 static char save_path[1024], base_path[1024]; int r_w, r_h; static SDL_Window *mkwin(int w, int h, Uint32 fl) {
@@ -112,12 +112,13 @@ int main(int argc, char **argv) {
         SDL_Event e; double now; int ww, wh;
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_QUIT) run = 0;
+            if ((e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) || e.type == SDL_CONTROLLERDEVICEREMOVED) plat_stop = 1;
             if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) open_pads();
             if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F11) { full = !full; SDL_SetWindowFullscreen(w, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); SDL_ShowCursor(!full); }
         }
         now = plat_time(); acc += now - last; last = now; if (acc > .1) acc = .1;
         poll();
-        while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge[i]; edge[i] = 0; } game_tick(); acc -= 1 / 60.; }
+        while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge[i]; edge[i] = 0; } game_tick(); plat_stop = 0; acc -= 1 / 60.; }
         SDL_GL_GetDrawableSize(w, &ww, &wh); r_h = ww * 9 / 16 > wh ? wh : ww * 9 / 16; if (r_h > want_h) r_h = want_h; if (r_quality == 0 && r_h > 720) r_h = 720; if (r_h < 240) r_h = 240; r_w = r_h * 16 / 9 & ~1; r_h &= ~1; fb_h = r_h > 1080 ? 1080 : r_h; fb_w = fb_stride = fb_h * 16 / 9;
         frame(); SDL_GL_SwapWindow(w);
     }

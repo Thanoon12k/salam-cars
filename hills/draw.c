@@ -165,7 +165,8 @@ static void draw_parts(v3 eye, v3 at) {
 static int cur_sky = -1;
 static v3 lin(uint32_t c) { return V(powf((c >> 16 & 255) / 255.f, 2.2f), powf((c >> 8 & 255) / 255.f, 2.2f), powf((c & 255) / 255.f, 2.2f)); }
 static void set_sky(int st) {
-    const Look *L = &look[st]; if (cur_sky != st) { cur_sky = st; r_sky_load(L->sky); r_sky_aim(L->az); r_sky_light(1, L->sun, L->gnd); r_env.fogcol = lin(L->fogc); }
+    const Look *L = &look[st]; if (cur_sky != st) { int k; cur_sky = st; for (k = 0; k < 9 && L->p[k].m; k++) r_model(L->p[k].m); for (k = 0; k < 3; k++) if (herds[st][k].a) { r_model(herds[st][k].a); r_model(herds[st][k].b); r_model(herds[st][k].c); }      /* at the start of a stage, not in the middle of a drive */
+        r_sky_load(L->sky); r_sky_aim(L->az); r_sky_light(1, L->sun, L->gnd); r_env.fogcol = lin(L->fogc); }
     r_env.fog_density = L->fog; r_env.fog_height = L->fogh; r_env.exposure = L->expo; r_env.sat = L->sat; r_env.bloom = L->bloom; r_env.wind = L->wind; r_env.dust[0] = L->dustc.x; r_env.dust[1] = L->dustc.y; r_env.dust[2] = L->dustc.z; r_env.dust[3] = L->dust; r_env.shafts = .6f; r_env.clouds = st == 4 ? 0 : st == 3 ? .30f : .55f; r_nlights = 0;
 }
 void draw_init(void) {
