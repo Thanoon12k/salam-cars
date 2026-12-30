@@ -18,7 +18,7 @@ windows: build/win/hills.exe build/win/city.exe
 build/win/%.exe: $(HILLS) $(CITY) platform/pc.c platform/gpu_gl.c $(HDR)
 	@mkdir -p build/win
 	x86_64-w64-mingw32-windres ps3/$*.rc -O coff -o build/win/$*.res
-	x86_64-w64-mingw32-gcc -O2 -Wall -Wno-misleading-indentation -o $@ $(if $(filter hills,$*),$(HILLS),$(CITY)) platform/pc.c platform/gpu_gl.c build/win/$*.res -I$(SDLW)/include/SDL2 -L$(SDLW)/lib -static -lmingw32 -lSDL2main -lSDL2 -lopengl32 -lm -ldinput8 -ldxguid -ldxerr8 -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid -mwindows
+	x86_64-w64-mingw32-gcc -O2 -Wall -Wno-misleading-indentation -o $@ $(if $(filter hills,$*),$(HILLS),$(CITY)) platform/pc.c platform/gpu_gl.c build/win/$*.res -I$(SDLW)/include/SDL2 -L$(SDLW)/lib -static -lmingw32 -lSDL2main -lSDL2 -lopengl32 -lm -ldinput8 -ldxguid -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid -mwindows
 ps3:
 	docker run --rm -v "$(CURDIR)":/src -w /src $(DOCKER_IMG) make -f ps3/Makefile
 clean:
