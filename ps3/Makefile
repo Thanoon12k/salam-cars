@@ -22,13 +22,14 @@ define GAME
 $(1)_OBJ := $(patsubst %.c,$(OUT)/o/%.o,$(wildcard $(1)/*.c) $(COMMON))
 $(OUT)/$(1).elf: $$($(1)_OBJ) $(OUT)/shaders.o
 	ppu-gcc $(MACHDEP) -Wl,--gc-sections -o $$@ $$^ $(LIBS)
-$(OUT)/$(1).pkg: $(OUT)/$(1).elf ps3/$(1)_icon.png ps3/$(1)_assets.txt $(wildcard assets/*)
+$(OUT)/$(1).pkg: $(OUT)/$(1).elf ps3/$(1)_icon.png ps3/$(1)_assets.txt $(wildcard assets/* assets/ps3/*)
 	@mkdir -p $(OUT)/$(1)_pkg/USRDIR/assets
 	ppu-strip $$< -o $(OUT)/$(1)_s.elf
 	sprxlinker $(OUT)/$(1)_s.elf
 	make_self_npdrm $(OUT)/$(1)_s.elf $(OUT)/$(1)_pkg/USRDIR/EBOOT.BIN UP0001-$($(1)_ID)_00-0000000000000000
 	cp ps3/$(1)_icon.png $(OUT)/$(1)_pkg/ICON0.PNG
 	cd assets && cp $$$$(cat ../ps3/$(1)_assets.txt) ../$(OUT)/$(1)_pkg/USRDIR/assets/
+	sh ps3/near.sh $(1) $(OUT)/$(1)_pkg/USRDIR/assets
 	sfo.py --title "$($(1)_TITLE)" --appid "$($(1)_ID)" -f $(PS3DEV)/bin/sfo.xml $(OUT)/$(1)_pkg/PARAM.SFO
 	pkg.py --contentid UP0001-$($(1)_ID)_00-0000000000000000 $(OUT)/$(1)_pkg/ $$@ > /dev/null
 	cp $$@ $(OUT)/$(1).gnpdrm.pkg

@@ -21,6 +21,7 @@ brick_n.tex
 btile.tex
 btile_n.tex
 citrus.mdl
+citrus_lo.mdl
 clay.tex
 clay_n.tex
 coin.mdl
@@ -29,6 +30,7 @@ compact_lo.mdl
 concrete.tex
 concrete_n.tex
 cook.anm
+cook_far.anm
 coupe.mdl
 coupe_lo.mdl
 crate.mdl
@@ -39,13 +41,11 @@ ev_lo.mdl
 fabric.tex
 fabric_n.tex
 face_ahmad.tex
-face_ahmad_lo.tex
 face_cook.tex
 face_man1.tex
 face_man2.tex
 face_police.tex
 face_salam.tex
-face_salam_lo.tex
 face_woman1.tex
 face_woman2.tex
 face_worker.tex
@@ -63,7 +63,9 @@ lightbar.mdl
 lime.tex
 lime_n.tex
 man1.anm
+man1_far.anm
 man2.anm
+man2_far.anm
 minibus.mdl
 minibus_lo.mdl
 moto.mdl
@@ -77,6 +79,7 @@ palm_lo.mdl
 palmbark.tex
 palmbark_n.tex
 pine.mdl
+pine_lo.mdl
 planks.tex
 planks_n.tex
 plaster.tex
@@ -87,6 +90,7 @@ plaster3_n.tex
 plaster_n.tex
 pole.mdl
 police.anm
+police_far.anm
 puff.tex
 redbrick.tex
 redbrick_n.tex
@@ -147,6 +151,7 @@ tractor_lo.mdl
 trail.tex
 trail_n.tex
 tree.mdl
+tree_lo.mdl
 truck.mdl
 truck_lo.mdl
 tuft.mdl
@@ -171,5 +176,8 @@ wanit.mdl
 wanit_lo.mdl
 white.tex
 woman1.anm
+woman1_far.anm
 woman2.anm
+woman2_far.anm
 worker.anm
+worker_far.anm

@@ -7,7 +7,8 @@ static const char *talk[] = {
     "السوگ اليوم زحمة.", "خوش سيارة، مبروك عليك!", "دير بالك من الطسة!", "وين أقرب بانزينخانة؟", "إجت الكهرباء!", "انطينا درب، نريد نعبر.", "الصمون حار، لحگ عليه!", "عندك خردة؟", "لا تستعجل، الدنيا ما تطير.", "باچر نطلع سوية للنهر؟",
 };
 static const char *angry[] = {"ولك شوف گدامك!", "يابه على كيفك!", "هاي شنو هالسياقة!", "كسرتلي ظهري يمعود!"};
-static const char *PM[] = {"man1", "man2", "woman1", "woman2", "worker", "cook", "police"}; static const float WS[] = {1.30f, 1.27f, 1.17f, 1.17f, 1.30f, 1.25f, 1.33f}, RS[] = {2.09f, 2.08f, 1.91f, 1.91f, 2.08f, 2.00f, 2.13f};      /* metres per walking and running cycle */
+static const char *PM[] = {"man1", "man2", "woman1", "woman2", "worker", "cook", "police"}, *PF[] = {"man1_far", "man2_far", "woman1_far", "woman2_far", "worker_far", "cook_far", "police_far"};      /* lighter copies further away */
+ static const float WS[] = {1.30f, 1.27f, 1.17f, 1.17f, 1.30f, 1.25f, 1.33f}, RS[] = {2.09f, 2.08f, 1.91f, 1.91f, 2.08f, 2.00f, 2.13f};      /* metres per walking and running cycle */
 void focus_point(int i, float *x, float *z, float *vx, float *vz) { *x = hero[i].x; *z = hero[i].z; *vx = hero[i].at.x - hero[i].eye.x; *vz = hero[i].at.z - hero[i].eye.z; { float l = sqrtf(*vx * *vx + *vz * *vz) + 1e-5f; *vx /= l; *vz /= l; } }
 static int cell_ok(int c, int r) { return c >= 0 && r >= 0 && c < NC && r < NR && city_map[r][c] != '~' && city_map[r][c] != 'D' && city_map[r][c] != 'F'; }
 static void ped_new(Ped *p) {
@@ -38,7 +39,7 @@ void ped_tick(float dt) {
 }
 void ped_draw(v3 eye) {
     int i; for (i = 0; i < MAXP; i++) { const Ped *p = &ped[i]; float D, a; M4 m; const char *clip = "walk"; float t = p->ph; if (!p->on) continue; D = hypotf(p->x - eye.x, p->z - eye.z); if (D > 105) continue; a = p->ry; if (p->down > 0) { clip = "lie"; t = 0; } else if (p->flee > 0) clip = "run"; else if (p->talk > 0 && p->say) { int j, n = 0; float b = 1e9f; clip = "talk"; for (j = 0; j < nplay; j++) { float q = hypotf(hero[j].x - p->x, hero[j].z - p->z); if (q < b) { b = q; n = j; } } if (b < 5) a = atan2f(-(hero[n].z - p->z), hero[n].x - p->x); else clip = "walk"; } else if (p->cross) { clip = "idle"; t = city_time * .25f + p->phase; }
-        m = m_mul(m_trans(p->x, p->y, p->z), m_roty(a)); r_draw_anim(r_anim(PM[p->kind]), clip, t, 1, &m, ~0u); }
+        m = m_mul(m_trans(p->x, p->y, p->z), m_roty(a)); r_draw_anim(r_anim(D > r_lod * .8f ? PF[p->kind] : PM[p->kind]), clip, t, 1, &m, ~0u); }
 }
 /* ---- the two heroes ---- */
 static float key(int i, int b) { return pads[i].pressed & BIT(b) ? 1 : 0; }

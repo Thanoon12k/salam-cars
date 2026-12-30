@@ -58,7 +58,7 @@ Model *r_model(const char *name) {
     for (i = 0; i < np; i++, p += 32) if (i < 24) { memcpy(m->part[i].name, p, 23); m->part[i].first = rd32(p + 24); m->part[i].count = rd32(p + 28); m->part[i].mtl = r_mtl(m->part[i].name); }
     if (big) { uint8_t *q = p; for (i = 0; i < nv; i++, q += 32) { int k; uint8_t t; for (k = 0; k < 3; k++) { uint32_t u = rd32(q + k * 4); memcpy(q + k * 4, &u, 4); } for (k = 12; k < 20; k += 2) { t = q[k]; q[k] = q[k + 1]; q[k + 1] = t; } for (k = 20; k < 28; k += 4) { uint32_t u = rd32(q + k); memcpy(q + k, &u, 4); } } for (i = 0; i < ni; i++, q += 2) { uint8_t t = q[0]; q[0] = q[1]; q[1] = t; } }
     m->mesh = r_mesh((Vtx *)p, nv, (uint16_t *)(p + nv * 32), ni); free(b);
-    if (ni > 5000 && strlen(name) < 24 && !strstr(name, "_lo")) { Model *l; int k; char ln[32]; snprintf(ln, sizeof ln, "%s_lo", name); l = r_model(ln); if (l) { m->lo = &l->mesh; for (i = 0; i < m->nparts; i++) for (k = 0; k < l->nparts; k++) if (!strcmp(m->part[i].name, l->part[k].name)) { m->part[i].lfirst = l->part[k].first; m->part[i].lcount = l->part[k].count; } } }
+    if (ni > 1800 && strlen(name) < 24 && !strstr(name, "_lo")) { Model *l; int k; char ln[32]; snprintf(ln, sizeof ln, "%s_lo", name); l = r_model(ln); if (l) { m->lo = &l->mesh; for (i = 0; i < m->nparts; i++) for (k = 0; k < l->nparts; k++) if (!strcmp(m->part[i].name, l->part[k].name)) { m->part[i].lfirst = l->part[k].first; m->part[i].lcount = l->part[k].count; } } }
     if (nmoc < 128) { snprintf(moc[nmoc].n, 32, "%s", name); moc[nmoc++].m = m; } return m;
 }
 /* ANM1: nv ni nparts nframes nclips scale; parts; clips; per vertex uv+colour; indices; frames of int16 position + int8 normal */
@@ -86,8 +86,12 @@ void r_draw(const Mesh *m, const Mtl *mt, int first, int count, const M4 *mm, ui
     it->tint[0] = powf(((tint >> 16) & 255) / 255.f, 2.2f); it->tint[1] = powf(((tint >> 8) & 255) / 255.f, 2.2f); it->tint[2] = powf((tint & 255) / 255.f, 2.2f); it->tint[3] = (tint >> 24) / 255.f;
     c = m_point(mm, V(m->cx, m->cy, m->cz)); it->x = c.x; it->y = c.y; it->z = c.z; s = sqrtf(mm->m[0] * mm->m[0] + mm->m[1] * mm->m[1] + mm->m[2] * mm->m[2]); { float s2 = sqrtf(mm->m[4] * mm->m[4] + mm->m[5] * mm->m[5] + mm->m[6] * mm->m[6]); if (s2 > s) s = s2; } it->rad = m->rad * s;
 }
+#ifdef GPU_STATS
+float r_lod = 15;      /* as on the PS3 */
+#else
 float r_lod = 34;
-int r_far(const Item3 *t, const View3 *v) { float dx = t->x - v->eye.x, dy = t->y - v->eye.y, dz = t->z - v->eye.z, k = tanf(v->fovy / 2) * 1.732f / r_lod; return t->lo && (dx * dx + dy * dy + dz * dz) * k * k > 1; }
+#endif
+int r_far(const Item3 *t, const View3 *v) { float dx = t->x - v->eye.x, dy = t->y - v->eye.y, dz = t->z - v->eye.z, k = tanf(v->fovy / 2) * 1.732f / (t->mtl->flags & MF_CUTOUT ? r_lod * 2.2f : r_lod); return t->lo && (dx * dx + dy * dy + dz * dz) * k * k > 1; }
 void r_draw_model(const Model *m, const M4 *mm, uint32_t paint) {
     int i; if (!m) return;
     for (i = 0; i < m->nparts; i++) { int n0 = nitems; r_draw(&m->mesh, m->part[i].mtl, m->part[i].first, m->part[i].count, mm, m->part[i].mtl->flags & MF_PAINT ? paint : 0xFFFFFFFFu); if (m->lo && nitems > n0) { items[n0].lo = m->lo; items[n0].lfirst = m->part[i].lfirst; items[n0].lcount = m->part[i].lcount; } }

@@ -26,6 +26,7 @@ bridge.mdl
 buggy.mdl
 buggy_lo.mdl
 citrus.mdl
+citrus_lo.mdl
 cloudlet.mdl
 coin.mdl
 concrete.tex
@@ -46,9 +47,7 @@ dustroad_n.tex
 fabric.tex
 fabric_n.tex
 face_ahmad.tex
-face_ahmad_lo.tex
 face_salam.tex
-face_salam_lo.tex
 fence.mdl
 flat_n.tex
 frond.tex
@@ -78,6 +77,7 @@ palmbark_n.tex
 pic_ahmad.img
 pic_salam.img
 pine.mdl
+pine_lo.mdl
 pine_snow.mdl
 planks.tex
 planks_n.tex
@@ -145,6 +145,7 @@ tractor_lo.mdl
 trail.tex
 trail_n.tex
 tree.mdl
+tree_lo.mdl
 tuft.mdl
 tuft.tex
 w_alloy.mdl

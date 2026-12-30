@@ -174,6 +174,7 @@ def face_tex(name, c, V, eyeL, eyeR):
     px = int(S * .9); q = np.hypot(np.arange(100) - 50, (np.arange(100) - 50)[:, None]) / 50; e = np.ones((100, 100, 3)) * np.array([.76, .73, .70]); e *= (1 - .25 * np.clip(q - .5, 0, 1))[..., None]; ir = np.clip((.47 - q) / .04, 0, 1)[..., None]; an = np.arctan2(np.arange(100) - 50, (np.arange(100) - 50)[:, None] + .01); e = e * (1 - ir) + (hx(c.get("eye", 0x4A2C18)) * (.75 + .3 * np.sin(an * 23)[..., None] * .5 + .5 * q[..., None])) * ir; pu = np.clip((.2 - q) / .04, 0, 1)[..., None]; e *= 1 - pu; rim = np.exp(-((q - .46) / .05) ** 2)[..., None] * .55; e *= 1 - rim; hl = np.clip((.09 - np.hypot(np.arange(100) - 60, (np.arange(100) - 38)[:, None]) / 50) / .04, 0, 1)[..., None]; e = e * (1 - hl) + hl; im[px - 0:px + 100, 20:120] = e
     write_tex("face_" + name, np.clip(im, 0, 1), "DXT1")
 def make(name, c, clips, ratio=1.0):
+    base = name.replace("_lo", "").replace("_far", "")      # the lighter copies share the face picture
     V = BV.copy(); fem = c.get("female", 0); target(V, "caucasian-female-young" if fem else "caucasian-male-young", 1 - c.get("old", 0)); 
     if c.get("old"): target(V, "caucasian-male-old", c["old"])
     for t, k in c.get("morph", {}).items(): target(V, t, k)
@@ -242,13 +243,13 @@ def make(name, c, clips, ratio=1.0):
     hz = np.array([-1.3, -.9, -.3, .1, .45, .62, .9, 1.15, 1.45]); hy = np.array([6.62, 6.62, 6.75, 7.05, 7.12, 7.42, 7.78, 7.98, 8.02]) + c.get("hairline", 0); ear = (np.abs(V[:, 0]) > .74) & (V[:, 2] > -.12) & (V[:, 2] < .66) & (ys > 6.8) & (ys < 7.62); line = np.interp(V[:, 2], hz, hy); scalp = headm & (ys > line) & ~ear; hc = hx(c["hair"])
     def skinfn(P, N, vi, C): d = np.clip((P[:, 1] - np.interp(P[:, 2], hz, hy)) / .12, 0, 1) * (~ear[vi]) * headm[vi] * (0 if c.get("bald") else 1); return P, C * (1 - d[:, None]) + hc * 1.3 * d[:, None]
     bt = sel(body, bare); isb = lambda t: np.mean([V[a[0]][2] for a in t]) < -.12 and headm[t[0][0]]
-    surf("face_" + name, [t for t in bt if not isb(t)], skinfn, uvskin); surf("face_" + name, [t for t in bt if isb(t)], skinfn, lambda P, vi, uv: np.stack([.42 + .05 * np.sin(P[:, 1]), .80 + .02 * np.sin(P[:, 2] * 2)], 1))
+    surf("face_" + base, [t for t in bt if not isb(t)], skinfn, uvskin); surf("face_" + base, [t for t in bt if isb(t)], skinfn, lambda P, vi, uv: np.stack([.42 + .05 * np.sin(P[:, 1]), .80 + .02 * np.sin(P[:, 2] * 2)], 1))
     for g, e in (("helper-l-eye", 0), ("helper-r-eye", 1)):
         t = tri(BF[g]); vs = np.array(sorted({a[0] for f in t for a in f})); cen = (V[vs].min(0) + V[vs].max(0)) / 2; rad = (V[vs].max(0) - V[vs].min(0)).max() / 2
-        surf("face_" + name, t, None, lambda P, vi, uv: np.stack([(70 + np.clip((P[:, 0] - cen[0]) / rad * 54, -48, 48)) / 1024, (int(1024 * .9) + 50 - np.clip((P[:, 1] - cen[1] + EYE * rad) / rad * 54, -48, 48)) / 1024], 1)); 
+        surf("face_" + base, t, None, lambda P, vi, uv: np.stack([(70 + np.clip((P[:, 0] - cen[0]) / rad * 54, -48, 48)) / 1024, (int(1024 * .9) + 50 - np.clip((P[:, 1] - cen[1] + EYE * rad) / rad * 54, -48, 48)) / 1024], 1)); 
         if e == 0: eL = cen
         else: eR = cen
-    face_tex(name, c, V, eL, eR)
+    if base == name: face_tex(name, c, V, eL, eR)
     # ---- clothes from the fitted helper shell
     hem = rig.h["upperleg01.L"][1] - .55; sc, pc, so = hx(c["shirt"]), hx(c["trousers"]), hx(c["shoes"]); loose = c.get("loose", 1.0); belly = c.get("belly", 0)
     def shirt(P, N, vi, C):
@@ -356,3 +357,4 @@ if __name__ == "__main__":
     for n in sys.argv[1:] or PEOPLE:
         c, cl, r = PEOPLE[n]; make(n, c, cl, r)
         if n in ("salam", "ahmad"): make(n + "_lo", c, cl, .15)
+        else: make(n + "_far", c, cl, .035)      # walkers further than a few steps
