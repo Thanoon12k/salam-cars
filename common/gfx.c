@@ -141,8 +141,8 @@ void g_line(float x0, float y0, float x1, float y1, float w, uint32_t c) {
 }
 
 /* ---------------- text ---------------- */
-typedef struct { short g; short btn; float x; } PG;     /* positioned glyph; g<0 => button */
-#define MAXG 256
+typedef struct { short g; short btn; float x, y; } PG;     /* positioned glyph; g<0 => button; y: down, in font pixels */
+#define MAXG 512
 static PG pg[MAXG]; static int npg;
 static int glyph_find(int cp, int form) {
     int lo = 0, hi = font_n - 1;
@@ -164,16 +164,16 @@ static int is_latin(int c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 
 static int is_digit(int c) { return (c >= '0' && c <= '9') || (c >= 0x660 && c <= 0x669); }
 /* logical utf-8 -> visually ordered glyph run, returns width at size 1 */
 static float layout(const char *s) {
-    static int cp[MAXG], fm[MAXG], vis[MAXG]; int n = 0, i, j, rtl = 0, latin = 0; float x = 0;
-    while (*s && n < MAXG - 1) {
-        int c; s = utf8(s, &c); if (c >= 0x64B && c <= 0x652) continue;
+    static int cp[MAXG], fm[MAXG], vis[MAXG], mk[MAXG]; int n = 0, i, j, rtl = 0, latin = 0; float x = 0;
+    while (*s && n < MAXG / 2) {
+        int c; s = utf8(s, &c); if (c >= 0x64B && c <= 0x652) { if (n && c >= 0x651) mk[n - 1] = c; continue; }
         if (c == 0x644 && *s) {      /* lam-alef */
             int d, lig = 0; const char *t = utf8(s, &d);
             if (d == 0x627) lig = 0xE000; else if (d == 0x623) lig = 0xE001; else if (d == 0x625) lig = 0xE002; else if (d == 0x622) lig = 0xE003;
             if (lig) { c = lig; s = t; }
         }
         if (c >= 0x600) rtl = 1; if (is_latin(c)) latin = 1;
-        cp[n++] = c;
+        mk[n] = 0; cp[n++] = c;
     }
     if (!latin) rtl = 1;
     for (i = 0; i < n; i++) if (is_digit(cp[i]) && cp[i] < 128 && !(i && is_latin(cp[i - 1])) && !latin) cp[i] += 0x660 - '0';
@@ -199,10 +199,14 @@ static float layout(const char *s) {
         if (c >= 1 && c <= B_COUNT) {
             const char *l = plat_button_label(g_btn_player, c - 1); float w = 1.15f;
             if (l && strlen(l) > 1) w = .55f + .42f * strlen(l);
-            pg[npg].g = -1; pg[npg].btn = c - 1; pg[npg++].x = x + w * .5f; x += w + .08f; continue;
+            pg[npg].g = -1; pg[npg].btn = c - 1; pg[npg].y = 0; pg[npg++].x = x + w * .5f; x += w + .08f; continue;
         }
         int g = glyph_find(c, fm[vis[i]]); if (g < 0) g = glyph_find(c, 0); if (g < 0) g = glyph_find('?', 0);
-        pg[npg].g = g; pg[npg++].x = x; x += font_glyphs[g].adv / font_em;
+        pg[npg].g = g; pg[npg].y = 0; pg[npg++].x = x;
+        if (mk[vis[i]]) { int k = glyph_find(mk[vis[i]], 0); if (k >= 0) {      /* shadda or sukun: over the middle of its letter, clear of it */
+            const FontGlyph *b = &font_glyphs[g], *q = &font_glyphs[k]; float top = b->oy + font_spread, low = -.42f * font_em; if (top > low) top = low;
+            pg[npg].g = k; pg[npg].y = top - .05f * font_em - (q->oy + q->h - font_spread); pg[npg++].x = x + (b->ox + b->w * .5f - q->ox - q->w * .5f) / font_em; } }
+        x += font_glyphs[g].adv / font_em;
     }
     return x;
 }
@@ -213,7 +217,7 @@ static void draw_glyphs(uint8_t *mask, int mw, int mh, float px, float py, float
     int ig = (int)(gain * 16), bias = (int)(grow * 256 + 128);
     for (i = 0; i < npg; i++) if (pg[i].g >= 0) {
         const FontGlyph *g = &font_glyphs[pg[i].g]; if (!g->w) continue;
-        float gx = px + pg[i].x * font_em * sc + g->ox * sc, gy = py + g->oy * sc;
+        float gx = px + pg[i].x * font_em * sc + g->ox * sc, gy = py + (g->oy + pg[i].y) * sc;
         int x0 = (int)floorf(gx), y0 = (int)floorf(gy), x1 = (int)ceilf(gx + g->w * sc), y1 = (int)ceilf(gy + g->h * sc), x, y;
         if (x0 < X0) x0 = X0; if (y0 < Y0) y0 = Y0; if (x1 > X1) x1 = X1; if (y1 > Y1) y1 = Y1;
         if (x0 >= x1 || y0 >= y1) continue;

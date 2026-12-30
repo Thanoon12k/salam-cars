@@ -9,6 +9,7 @@ ZWJ = "\u200d"
 DUAL = "بتثجحخسشصضطظعغفقكلمنهيئپچڤگکی"
 RIGHT = "اأإآدذرزوؤةىژ"
 NONE = "ء"
+MARKS = "\u0651\u0652"      # shadda, sukun: drawn over the letter before them (common/gfx.c, layout)
 LAMALEF = ["لا", "لأ", "لإ", "لآ"]
 blob = hb.Blob.from_file_path(TTF); face = hb.Face(blob); font = hb.Font(face)
 upem = face.upem
@@ -36,7 +37,7 @@ def raster(glyphs):
 tat, tw = shape("ـ", True); 
 def bake(s, rtl, jl, jr):
     """jl/jr: stroke continues to the visual left / right"""
-    g, adv = shape((ZWJ if jr else "") + s + (ZWJ if jl else ""), rtl)
+    g, adv = ([(font.get_nominal_glyph(ord(s)), 0, 0)], 0) if s in MARKS else shape((ZWJ if jr else "") + s + (ZWJ if jl else ""), rtl)
     img = raster(g); o = OVER * SS
     if jl or jr:
         t = np.zeros_like(img); n = int(np.ceil(o / tw)) + 1
@@ -59,7 +60,7 @@ for ch in DUAL:
     for f, (jl, jr) in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): add(ord(ch), f, ch, True, jl, jr)
 for ch in RIGHT:
     add(ord(ch), 0, ch, True, 0, 0); add(ord(ch), 3, ch, True, 0, 1)
-for ch in NONE: add(ord(ch), 0, ch, True, 0, 0)
+for ch in NONE + MARKS: add(ord(ch), 0, ch, True, 0, 0)
 for i, s in enumerate(LAMALEF):
     add(0xE000 + i, 0, s, True, 0, 0); add(0xE000 + i, 3, s, True, 0, 1)
 for ch in "،؟؛٠١٢٣٤٥٦٧٨٩ـ": add(ord(ch), 0, ch, True, 0, 0)
