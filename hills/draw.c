@@ -1,18 +1,18 @@
 /* The world of the hill game in 3D. The simulation is a side view (x, y); z is depth, towards the camera. */
 #include "hills.h"
 #include "../common/r3d.h"
-typedef struct { const char *body, *wr, *wf; float mr, mf, zr, zf; const char *clip; float sx, sy, sz, sc; uint32_t paint; } Vis;   /* wheel model radii, half tracks (0: single wheel), seat */
+typedef struct { const char *body, *wr, *wf; float mr, mf, zr, zf; const char *clip; float sx, sy, sz, sc; uint32_t paint; float lean; } Vis;   /* wheel model radii, half tracks (0: single wheel), seat */
 static const Vis vis[NCARS] = {
-    {"salam", "w_steel", "w_steel", .29f, .29f, .67f, .67f, "drive", -.2f, .41f, .37f, .9f, 0xFF10545C},
-    {"ahmad", "w_alloy", "w_alloy", .33f, .33f, .72f, .72f, "drive", -.24f, .42f, .38f, .92f, 0xFF98501A},
+    {"salam", "w_steel", "w_steel", .29f, .29f, .67f, .67f, "drive", -.2f, .41f, .37f, .9f, 0xFF10545C, .04f},
+    {"ahmad", "w_alloy", "w_alloy", .33f, .33f, .72f, .72f, "drive", -.24f, .42f, .38f, .92f, 0xFF98501A, .04f},
     {"wanit", "w_steel", "w_steel", .29f, .29f, .74f, .74f, "drive", -.04f, .65f, .40f, .95f, 0xFFC9C5B6},
     {"stuta", "w_plain", "w_plain", .33f, .33f, .62f, 0, "ride", .185f, .86f, 0, .96f, 0xFF1E4468},
     {"buggy", "w_buggy", "w_buggy", .51f, .51f, .80f, .80f, "drive", -.24f, .50f, .28f, .95f, 0xFF5B5A34},
     {"minibus", "w_van", "w_van", .34f, .34f, .72f, .72f, "drive", .83f, .79f, .42f, .95f, 0xFFC9C7BF},
     {"tractor", "w_tractor", "w_tracf", .72f, .40f, .70f, .62f, "drive", -.62f, 1.02f, 0, .96f, 0xFF6E2A1C},
     {"dirt", "w_dirt", "w_dirt", .35f, .35f, 0, 0, "ride", -.19f, .86f, 0, .98f, 0xFF2C5A3C},
-    {"coupe", "w_sport", "w_sport", .33f, .33f, .79f, .78f, "drive", -.4f, .39f, .38f, .92f, 0xFF1B3147},
-    {"super", "w_sport", "w_sport", .33f, .33f, .82f, .78f, "drive", -.08f, .23f, .36f, .9f, 0xFF7E8285},
+    {"coupe", "w_sport", "w_sport", .33f, .33f, .79f, .78f, "drive", -.4f, .39f, .38f, .92f, 0xFF1B3147, .04f},
+    {"super", "w_sport", "w_sport", .33f, .33f, .82f, .78f, "drive", -.08f, .23f, .36f, .9f, 0xFF7E8285, .18f},
 };
 /* ---- look of each stage ---- */
 typedef struct { const char *m; int per; float z0, z1, s0, s1, sink; } Prop;      /* average number per chunk in tenths, depth range, scale */
@@ -146,7 +146,7 @@ static void car3(int c, int who, const M4 *body, const float wx[2], const float 
     const Vis *V_ = &vis[c]; int i, s; uint32_t pc = V_->paint; const CarDef *d = &cars[c]; r_draw_model(r_model(V_->body), body, pc);
     if (r_nocc < 4) { Occ3 *o = &r_occ[r_nocc++]; float x0 = 9, x1 = -9; for (i = 0; i < d->nh; i++) { float x = d->hull[i * 2] + d->cx; if (x < x0) x0 = x; if (x > x1) x1 = x; } o->inv = m_inv_rigid(m_mul(*body, m_trans((x0 + x1) / 2, 0, 0))); o->hl = (x1 - x0) / 2 * .97f; o->hw = V_->zr > .3f ? V_->zr + .06f : .16f; o->clear = .22f; o->top = d->heady + d->cy - .14f; }
     for (i = 0; i < 2; i++) for (s = -1; s <= 1; s += 2) { float z = i ? V_->zf : V_->zr, k = d->r[i] / (i ? V_->mf : V_->mr); M4 w; if (z == 0 && s < 0) continue; w = m_mul(*body, m_mul(m_trans(wx[i], wy[i], s * z), m_mul(m_rotz(wa[i]), m_mul(m_roty(s > 0 ? 0 : PI), m_scale(k, k, k))))); r_draw_model(r_model(i ? V_->wf : V_->wr), &w, ~0u); }
-    for (i = 0; i < 2; i++) if (i ? pass : driver) { float z = V_->sz * (i ? 1 : -1); M4 m; if (i && V_->sz == 0) continue; m = m_mul(*body, m_mul(m_trans(V_->sx + bobx * .25f, V_->sy + boby * .2f, z), m_mul(m_rotz(-bobx * .5f), m_scale(V_->sc, V_->sc, V_->sc)))); hero(i ? !who : who, i ? "sit" : V_->clip, steer, 0, &m, hi); }
+    for (i = 0; i < 2; i++) if (i ? pass : driver) { float z = V_->sz * (i ? 1 : -1); M4 m; if (i && V_->sz == 0) continue; m = m_mul(*body, m_mul(m_trans(V_->sx + bobx * .25f, V_->sy + boby * .2f, z), m_mul(m_rotz(V_->lean - bobx * .5f), m_scale(V_->sc, V_->sc, V_->sc)))); hero(i ? !who : who, i ? "sit" : V_->clip, steer, 0, &m, hi); }
 }
 static void draw_player(int i, int hi) {
     const Player *p = &P[i]; const CarDef *d = &cars[p->car]; float c = cosf(p->b.a), s = sinf(p->b.a), wx[2], wy[2], wa[2]; int k; M4 m = m_mul(m_trans(p->b.x, p->b.y, lane(i)), m_mul(m_rotz(p->b.a), m_trans(-d->cx, -d->cy, 0)));

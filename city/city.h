@@ -44,7 +44,7 @@ int nearest_lamps(v3 p, v3 *out, int max);
 /* ---- vehicles ---- */
 typedef struct {
     const char *name, *model, *wr, *wf; float mr, mf; float x0, x1, r, tw;       /* axles (rear, front), wheel radius, half track */
-    float M, h, L, W, H; float power, vmax, mu, drvF; int eng; int kind; float seat[4]; uint32_t paint; float sag, damp;    /* kind 0 car, 1 trike, 2 two wheels, 3 tractor; seat x y z scale */
+    float M, h, L, W, H; float power, vmax, mu, drvF; int eng; int kind; float seat[4]; uint32_t paint; float sag, damp, lean;    /* kind 0 car, 1 trike, 2 two wheels, 3 tractor; seat x y z scale */
 } VDef;
 enum { V_SALAM, V_AHMAD, V_WANIT, V_SEDAN, V_SUV, V_MINIBUS, V_EV, V_MUSCLE, V_COUPE, V_SUPER, V_COMPACT, V_TRUCK, V_STUTA, V_MOTO, V_TRACTOR, V_TAXI, V_POLICE, NVD };
 extern const VDef vdef[NVD];

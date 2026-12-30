@@ -52,7 +52,10 @@ class Parts:
         if hasattr(o, "data") and not keep: bpy.data.objects.remove(o)
     def raw(s, mat, V, T, smooth=40): s.d.setdefault(mat, []).append((np.array(V, float), np.array(T, int), smooth))
     def mirror(s, mat, V, T, smooth=40): V = np.array(V, float); T = np.array(T, int); s.raw(mat, V, T, smooth); s.raw(mat, V * [1, 1, -1], T[:, ::-1], smooth)
+LITE = [0]    # wheels: 0 full, 1 near copy for the PS3, 2 far copy
+def fewer(n, lo=6): return n if not LITE[0] else max(lo, int(n * (1, .6, .4)[LITE[0]] + .5))
 def cyl(c, axis, r, L, seg=24, r2=None, cap=True):
+    seg = fewer(seg)
     r2 = r if r2 is None else r2; V, T = [], []; ax = {"x": 0, "y": 1, "z": 2}[axis]; u, v = [(1, 2), (2, 0), (0, 1)][ax]
     for s, rr in ((-.5, r), (.5, r2)):
         for i in range(seg): a = 2 * math.pi * i / seg; p = [0, 0, 0]; p[ax] = s * L; p[u] = math.cos(a) * rr; p[v] = math.sin(a) * rr; V.append([p[k] + c[k] for k in range(3)])
@@ -61,6 +64,7 @@ def cyl(c, axis, r, L, seg=24, r2=None, cap=True):
     return V, T
 def lathe(c, axis, prof, seg=28, a0=0, a1=2 * math.pi):
     """prof: (radius, along-axis) list"""
+    seg = fewer(seg)
     V, T = [], []; ax = {"x": 0, "y": 1, "z": 2}[axis]; u, v = [(1, 2), (2, 0), (0, 1)][ax]; full = abs(a1 - a0 - 2 * math.pi) < 1e-6; m = seg if full else seg + 1; n = len(prof)
     for i in range(m):
         a = a0 + (a1 - a0) * i / seg
@@ -154,16 +158,20 @@ def dense(P, step=.05, closed=True):
 CUR = {}      # design numbers of the car being built
 def rail(poly2, z): return [(p[0], p[1], z) for p in poly2]
 # ------------------------------------------------------------------ wheels
+def copy_name(n): return (n, "ps3/" + n, n + "_lo")[LITE[0]]
 def wheel(name, r, w, style, rim=.64):
     P = Parts(); h = w / 2; R = r * rim
     pr = [(R * .97, -h * .86), (R * 1.04, -h * .98), (r * .82, -h * 1.06), (r * .93, -h * .98), (r * .985, -h * .8), (r, -h * .55), (r, h * .55), (r * .985, h * .8), (r * .93, h * .98), (r * .82, h * 1.06), (R * 1.04, h * .98), (R * .97, h * .86)]
+    if LITE[0]: pr = [pr[i] for i in ((0, 1, 3, 5, 6, 8, 9, 10, 11) if LITE[0] == 1 else (1, 3, 5, 6, 8, 10))]
     P.raw("rubber", *lathe((0, 0, 0), "z", pr, 40), 50)
-    for k in range(40):      # tread blocks
+    for k in range(0 if LITE[0] else 40):      # tread blocks
         a = 2 * math.pi * k / 40
         for s in (-1, 1):
             V, T = rbox((r * .985, -.018 * r / .33, s * h * .32 - h * .2), (r * 1.012, .018 * r / .33, s * h * .32 + h * .2), 0); c, q = math.cos(a + s * .04), math.sin(a + s * .04); P.raw("rubber", [(x * c - y * q, x * q + y * c, z) for x, y, z in V], T, 20)
     metal = {"steel": "alloy", "alloy": "alloy", "sport": "alloy", "van": "steel", "buggy": "yellow", "plain": "steel"}[style]
-    P.raw(metal, *lathe((0, 0, 0), "z", [(R * .97, h * .86), (R * 1.0, h * .9), (R * .95, h * .8), (R * .9, h * .3), (R * .86, -h * .5), (R * .97, -h * .86)], 40), 40)
+    ring = [(R * .97, h * .86), (R * 1.0, h * .9), (R * .95, h * .8), (R * .9, h * .3), (R * .86, -h * .5), (R * .97, -h * .86)]
+    if LITE[0] == 2: ring = [(R * 1.04, h * .98), (R * .9, h * .3), (R * .97, -h * .9)]
+    P.raw(metal, *lathe((0, 0, 0), "z", ring, 40), 40)
     P.raw("darkmetal", *cyl((0, 0, -h * .1), "z", R * .62, h * .25, 28), 30)
     if style in ("alloy", "sport"):
         n = 5 if style == "alloy" else 10
@@ -172,22 +180,25 @@ def wheel(name, r, w, style, rim=.64):
             for tw in ((-.13, .13) if style == "alloy" else (0,)):
                 w0, w1 = (.085, .07) if style == "alloy" else (.075, .05); V, T = [], []; prof = [(R * .12, h * .62), (R * .5, h * .66), (R * .93, h * .8)]
                 for i, (q, z) in enumerate(prof): ww = R * (w0 + (w1 - w0) * i / 2); off = tw * q * .9; V += [(q, off - ww, z - h * .22), (q, off - ww * .7, z), (q, off + ww * .7, z), (q, off + ww, z - h * .22)]
-                for i in range(2):
+                for i in range(2 if LITE[0] < 2 else 0):
                     for j in range(3): a0, b0 = i * 4 + j, i * 4 + j + 1; T += [(a0, a0 + 4, b0 + 4), (a0, b0 + 4, b0)]
+                if LITE[0] == 2: T = [(1, 9, 10), (1, 10, 2)]
                 c, q = math.cos(a), math.sin(a); P.raw(metal, [(x * c - y * q, x * q + y * c, z) for x, y, z in V], T, 35)
         P.raw(metal, *lathe((0, 0, 0), "z", [(0, h * .72), (R * .13, h * .7), (R * .17, h * .62), (R * .2, h * .4)][::-1], 20), 40)
-        for k in range(5): a = 2 * math.pi * (k + .5) / 5; P.raw("chrome", *cyl((math.cos(a) * R * .24, math.sin(a) * R * .24, h * .6), "z", R * .03, h * .1, 6), 20)
+        for k in range(5 if LITE[0] < 2 else 0): a = 2 * math.pi * (k + .5) / 5; P.raw("chrome", *cyl((math.cos(a) * R * .24, math.sin(a) * R * .24, h * .6), "z", R * .03, h * .1, 6), 20)
     else:
-        P.raw(metal, *lathe((0, 0, 0), "z", [(0, h * .55), (R * .2, h * .55), (R * .26, h * .42), (R * .5, h * .34), (R * .7, h * .5), (R * .9, h * .42)][::-1], 32), 45)
-        for k in range(8): a = 2 * math.pi * k / 8; P.raw("black", *cyl((math.cos(a) * R * .74, math.sin(a) * R * .74, h * .44), "z", R * .07, h * .14, 10), 20)
+        disc = [(0, h * .55), (R * .2, h * .55), (R * .26, h * .42), (R * .5, h * .34), (R * .7, h * .5), (R * .9, h * .42)]
+        if LITE[0] == 2: disc = [(0, h * .55), (R * .5, h * .36), (R * .92, h * .46)]
+        P.raw(metal, *lathe((0, 0, 0), "z", disc[::-1], 32), 45)
+        for k in range(8 if LITE[0] < 2 else 0): a = 2 * math.pi * k / 8; P.raw("black", *cyl((math.cos(a) * R * .74, math.sin(a) * R * .74, h * .44), "z", R * .07, h * .14, 10), 20)
         P.raw("chrome", *lathe((0, 0, 0), "z", [(0, h * .74), (R * .12, h * .72), (R * .17, h * .56), (R * .18, h * .4)][::-1], 18), 45)
-        for k in range(5): a = 2 * math.pi * k / 5; P.raw("chrome", *cyl((math.cos(a) * R * .36, math.sin(a) * R * .36, h * .44), "z", R * .04, h * .12, 6), 20)
-    write_mdl(name, P.d, ao=lambda V, N: np.clip(.45 + .55 * (V[:, 2] / h * .5 + .5), .4, 1))
+        for k in range(5 if LITE[0] < 2 else 0): a = 2 * math.pi * k / 5; P.raw("chrome", *cyl((math.cos(a) * R * .36, math.sin(a) * R * .36, h * .44), "z", R * .04, h * .12, 6), 20)
+    write_mdl(copy_name(name), P.d, ao=lambda V, N: np.clip(.45 + .55 * (V[:, 2] / h * .5 + .5), .4, 1))
 # ------------------------------------------------------------------ road cars
 def seat(P, x, z, y, w=.48, mat="seat"):
-    P.raw("trim", *rbox((x - .20, y - max(.06, CUR.get("seath", .06) + .02), z - w * .36), (x + .20, y + .02, z + w * .36), .01)); P.raw(mat, *rbox((x - .26, y, z - w / 2), (x + .26, y + CUR.get("cush", .16), z + w / 2), min(.05, CUR.get("cush", .16) * .45), 3)); V, T = rbox((-.07, 0, -w / 2), (.07, .56, w / 2), .05, 3); a = .28; P.raw(mat, [(x - .24 + p[0] * math.cos(a) - p[1] * math.sin(a), y + .1 + p[0] * math.sin(a) + p[1] * math.cos(a), z + p[2]) for p in V], T)
-    for q in (-.06, .06): P.raw("chrome", *tube([(x - .375, y + .58, z + q), (x - .405, y + .70, z + q)], .007, 5))
-    V, T = rbox((-.05, 0, -.13), (.05, .17, .13), .04, 3); P.raw(mat, [(x - .41 + p[0], y + .66 + p[1], z + p[2]) for p in V], T)
+    P.raw("trim", *rbox((x - .20, y - max(.06, CUR.get("seath", .06) + .02), z - w * .36), (x + .20, y + .02, z + w * .36), .01)); P.raw(mat, *rbox((x - .26, y, z - w / 2), (x + .26, y + CUR.get("cush", .16), z + w / 2), min(.05, CUR.get("cush", .16) * .45), 3)); V, T = rbox((-.07, 0, -w / 2), (.07, .56, w / 2), .05, 3); a = CUR.get("rake", .28); dx_ = .56 * (math.sin(.28) - math.sin(a)); P.raw(mat, [(x - .24 + p[0] * math.cos(a) - p[1] * math.sin(a), y + .1 + p[0] * math.sin(a) + p[1] * math.cos(a), z + p[2]) for p in V], T)
+    for q in (-.06, .06): P.raw("chrome", *tube([(x - .375 + dx_, y + .57, z + q), (x - .405 + dx_, y + .70, z + q)], .007, 5))
+    V, T = rbox((-.05, 0, -.13), (.05, .17, .13), .04, 3); P.raw(mat, [(x - .41 + dx_ + p[0], y + .66 + p[1], z + p[2]) for p in V], T)
 def steering(P, x, y, z, r=.185):
     a = .45; ring = [(x - math.sin(a) * math.sin(t) * r, y + math.cos(a) * math.sin(t) * r, z + math.cos(t) * r) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)]; P.raw("trim", *tube(ring, .014, 6, True)); P.raw("trim", *tube([(x, y, z), (x + .3, y - .16, z)], .025, 8)); P.raw("trim", *tube([(x, y, z - r), (x, y, z + r)], .014, 6))
 def road_car(name, c):
@@ -208,7 +219,7 @@ def road_car(name, c):
             u = i / N
             for j in range(M):
                 v = j / (M - 1); xb = rb + (rf - rb) * u; xt = tr + (tf - tr) * u; x = xb + (xt - xb) * v; yb = interp(belt, xb) - .05; yt = interp(top, xt); e = v; y = yb + (yt - yb) * e - (inset if v > .9 else 0); bow = .035 * math.sin(math.pi * v); zz = (w_at(xb) * cw * (1 - v) + W * tw * v) + bow - inset
-                V.append((x - (inset * 1.2 if u > .5 else -inset * 1.2) * (abs(2 * u - 1)), y, zz))
+                V.append((x - (inset * 1.2 if u > .5 else -inset * 1.2) * (abs(2 * u - 1)), y - (.12 if inset and not j else 0), zz))      # the hollow reaches below the shell: its floor must not close the cabin
         rows = N + 1; allv = [];
         # ring per station: right side up, roof across, left side down
         for i in range(rows):
@@ -297,7 +308,7 @@ def road_car(name, c):
     fl = sill + c.get("floor", .13); P.raw("interior", *rbox((rf - .38, fl + .32, -W * .74), (rf - .12, interp(belt, rf - .3) - .01, W * .74), .05, 3)); P.raw("interior", *rbox((rb + .2, fl - .01, -W * .62), (rf - .3, fl + .04, W * .62), .01))
     x = rf - .38 - .004; y = interp(belt, rf - .4) - .10; P.raw("black", *rbox((x - .012, y - .05, -.52), (x + .02, y + .05, -.22), .01))
     for z in (-.45, -.30): V, T = lathe((x - .013, y, z), "x", [(0, 0), (.036, 0), (.040, .004)], 18); P.raw("white", V, T); P.raw("white", V, [q[::-1] for q in T]); P.raw("red", *rbox((x - .017, y - .003, z - .002), (x - .0145, y + .024, z + .002), 0))
-    P.raw("trim", *rbox((x - .008, y - .07, -.10), (x + .02, y + .03, .12), .008)); dx = c.get("drv", .1); sc = c.get("sc", .92); hipy = fl + c.get("seath", .06) + c.get("cush", .16) - .06; steering(P, dx - .22 + .56 * sc, hipy + .52 * sc, -.37, .18 * sc); print(name, "seat", round(dx - .22, 3), round(hipy, 3), sc)      # wheel where the driving pose holds it
+    P.raw("trim", *rbox((x - .008, y - .07, -.10), (x + .02, y + .03, .12), .008)); dx = c.get("drv", .1); sc = c.get("sc", .92); hipy = fl + c.get("seath", .06) + c.get("cush", .16) - .06; ln = c.get("lean", 0); steering(P, dx - .22 + (.56 * math.cos(ln) - .52 * math.sin(ln)) * sc, hipy + (.52 * math.cos(ln) + .56 * math.sin(ln)) * sc, -.37, .18 * sc); print(name, "seat", round(dx - .22, 3), round(hipy, 3), sc)      # wheel where the driving pose holds it
     for z in (-.37, .37): seat(P, dx, z, fl + c.get("seath", .06))
     for x in c.get("rows", (rb + .60,) if c.get("rearseat", 1) else ()):
         h = c.get("seath", .06) * .6; P.raw("seat", *rbox((x - .25, fl + .06 + h, -W * .62), (x + .25, fl + .25 + h, W * .62), .05, 3)); P.raw("seat", *rbox((x - .32, fl + .18 + h, -W * .62), (x - .18, fl + .72 + h, W * .62), .05, 3)); P.raw("trim", *rbox((x - .2, fl, -W * .5), (x + .2, fl + .10 + h, W * .5), .01))
