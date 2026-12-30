@@ -24,7 +24,8 @@ static void load(void) {
     if (money < 0) money = 0; own_car = (own_car | 3) & ((1 << NCARS) - 1); own_stage = (own_stage | 1) & ((1 << NSTAGES) - 1); rlen = cl(rlen, 0, 2);
 }
 static void apply_opt(void) { snd_vol_music = music_on ? .6f : 0; snd_vol_sfx = sfx_on ? .85f : 0; }
-void game_init(void) { snd_init(); load(); apply_opt(); snd_music(0); sim_start(0, MODE_SOLO, 1); draw_init(); demo = 1; }
+void game_init(void) { snd_init(); load(); if (getenv("HILL_OPEN")) { own_car = (1 << NCARS) - 1; own_stage = (1 << NSTAGES) - 1; money = 90000; }      /* test switch: everything open */
+    apply_opt(); snd_music(0); sim_start(0, MODE_SOLO, 1); draw_init(); demo = 1; }
 int game_wants_quit(void) { return quitf; }
 void game_audio(float *lr, int n) { snd_mix(lr, n); }
 static void go(int s) { st = s; sel = 0; fadein = 0; }
