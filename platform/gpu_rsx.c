@@ -70,8 +70,6 @@ static void shaders_init(void) {
     int i, k; u32 n; void *u;
     for (i = 0; i < NV; i++) { vp[i].p = (rsxVertexProgram *)vpd[i]; rsxVertexProgramGetUCode(vp[i].p, &vp[i].uc, &n); for (k = 0; k < NU; k++) vp[i].u[k] = vconst(vp[i].p, uname_[k]); }
     for (i = 0; i < NF; i++) { rsxFragmentProgram *p = (rsxFragmentProgram *)fpd[i]; fp[i].p = p; rsxFragmentProgramGetUCode(p, &u, &n); fp[i].uc = vram(256, n); if (!fp[i].uc) continue; memcpy(fp[i].uc, u, n); fp[i].off = offs(fp[i].uc);
-        /* two mistakes of the shader tool: it divides some inputs by the distance (top bit of the last word), and reads the side of the face from a texture coordinate instead of input 14 */
-        { u32 *w = (u32 *)fp[i].uc, e = 0, j; for (j = 0; j + 4 <= n / 4 && !e; ) { u32 a = w[j], c = 0, in = 0, src; for (k = 1; k < 4; k++) { u32 t = w[j + k] >> 16 & 3; if (t == 2) c = 1; if (t == 1) in = 1; } w[j + 3] &= ~0x8000u; src = a >> 29 | (a & 1) << 3; if (in && src > 11) w[j] = (a & 0x1FFFFFFF) | 0xC0000001u; e = a >> 16 & 1; j += c ? 8 : 4; } }
         fp[i].sun = rsxFragmentProgramGetConst(p, "uSun"); fp[i].sunc = rsxFragmentProgramGetConst(p, "uSunC"); fp[i].gnd = rsxFragmentProgramGetConst(p, "uGnd"); fp[i].P = rsxFragmentProgramGetConst(p, "uP"); fp[i].rot = rsxFragmentProgramGetConst(p, "uRot"); fp[i].dust = rsxFragmentProgramGetConst(p, "uDust"); fp[i].up = rsxFragmentProgramGetConst(p, "uUp"); fp[i].w = rsxFragmentProgramGetConst(p, "uW"); fp[i].fogc = rsxFragmentProgramGetConst(p, "uFogC"); }
 }
 /* Written by hand: the library's own function leaves gaps in the list (it moves on by twice what it wrote), and old commands in the gaps would run again. */
