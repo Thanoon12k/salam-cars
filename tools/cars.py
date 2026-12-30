@@ -185,7 +185,7 @@ def wheel(name, r, w, style, rim=.64):
     write_mdl(name, P.d, ao=lambda V, N: np.clip(.45 + .55 * (V[:, 2] / h * .5 + .5), .4, 1))
 # ------------------------------------------------------------------ road cars
 def seat(P, x, z, y, w=.48, mat="seat"):
-    P.raw("trim", *rbox((x - .20, y - max(.06, CUR.get("seath", .06) + .02), z - w * .36), (x + .20, y + .02, z + w * .36), .01)); P.raw(mat, *rbox((x - .26, y, z - w / 2), (x + .26, y + .16, z + w / 2), .05, 3)); V, T = rbox((-.07, 0, -w / 2), (.07, .56, w / 2), .05, 3); a = .28; P.raw(mat, [(x - .24 + p[0] * math.cos(a) - p[1] * math.sin(a), y + .1 + p[0] * math.sin(a) + p[1] * math.cos(a), z + p[2]) for p in V], T)
+    P.raw("trim", *rbox((x - .20, y - max(.06, CUR.get("seath", .06) + .02), z - w * .36), (x + .20, y + .02, z + w * .36), .01)); P.raw(mat, *rbox((x - .26, y, z - w / 2), (x + .26, y + CUR.get("cush", .16), z + w / 2), min(.05, CUR.get("cush", .16) * .45), 3)); V, T = rbox((-.07, 0, -w / 2), (.07, .56, w / 2), .05, 3); a = .28; P.raw(mat, [(x - .24 + p[0] * math.cos(a) - p[1] * math.sin(a), y + .1 + p[0] * math.sin(a) + p[1] * math.cos(a), z + p[2]) for p in V], T)
     for q in (-.06, .06): P.raw("chrome", *tube([(x - .375, y + .58, z + q), (x - .405, y + .70, z + q)], .007, 5))
     V, T = rbox((-.05, 0, -.13), (.05, .17, .13), .04, 3); P.raw(mat, [(x - .41 + p[0], y + .66 + p[1], z + p[2]) for p in V], T)
 def steering(P, x, y, z, r=.185):
@@ -294,10 +294,10 @@ def road_car(name, c):
     mx = rf - .16 + c.get("mirx", 0); my = interp(belt, mx) + .1
     for s in (-1, 1): zz = w_at(mx) * cw + .05; P.raw(c.get("mirror", "paint"), *rbox((mx - .05, my - .06, s * zz), (mx + .07, my + .07, s * (zz + .17)), .035, 3)); P.raw("chrome", *rbox((mx - .054, my - .045, s * (zz + .015)), (mx - .049, my + .055, s * (zz + .155)), .0)); P.raw("trim", *tube([(mx, my - .06, s * (zz - .15)), (mx + .01, my - .02, s * (zz + .02))], .018, 6))
     # interior
-    fl = sill + .13; P.raw("interior", *rbox((rf - .55, fl + .32, -W * .74), (rf - .12, interp(belt, rf - .3) - .01, W * .74), .05, 3)); P.raw("interior", *rbox((rb + .2, fl - .01, -W * .62), (rf - .3, fl + .04, W * .62), .01))
-    x = rf - .55 - .004; y = interp(belt, rf - .5) - .10; P.raw("black", *rbox((x - .012, y - .05, -.52), (x + .02, y + .05, -.22), .01))
+    fl = sill + c.get("floor", .13); P.raw("interior", *rbox((rf - .38, fl + .32, -W * .74), (rf - .12, interp(belt, rf - .3) - .01, W * .74), .05, 3)); P.raw("interior", *rbox((rb + .2, fl - .01, -W * .62), (rf - .3, fl + .04, W * .62), .01))
+    x = rf - .38 - .004; y = interp(belt, rf - .4) - .10; P.raw("black", *rbox((x - .012, y - .05, -.52), (x + .02, y + .05, -.22), .01))
     for z in (-.45, -.30): V, T = lathe((x - .013, y, z), "x", [(0, 0), (.036, 0), (.040, .004)], 18); P.raw("white", V, T); P.raw("white", V, [q[::-1] for q in T]); P.raw("red", *rbox((x - .017, y - .003, z - .002), (x - .0145, y + .024, z + .002), 0))
-    P.raw("trim", *rbox((x - .008, y - .07, -.10), (x + .02, y + .03, .12), .008)); dx = c.get("drv", .1); steering(P, dx + .42, interp(belt, dx) + .0, -.38 if False else -.37)
+    P.raw("trim", *rbox((x - .008, y - .07, -.10), (x + .02, y + .03, .12), .008)); dx = c.get("drv", .1); sc = c.get("sc", .92); hipy = fl + c.get("seath", .06) + c.get("cush", .16) - .06; steering(P, dx - .22 + .56 * sc, hipy + .52 * sc, -.37, .18 * sc); print(name, "seat", round(dx - .22, 3), round(hipy, 3), sc)      # wheel where the driving pose holds it
     for z in (-.37, .37): seat(P, dx, z, fl + c.get("seath", .06))
     for x in c.get("rows", (rb + .60,) if c.get("rearseat", 1) else ()):
         h = c.get("seath", .06) * .6; P.raw("seat", *rbox((x - .25, fl + .06 + h, -W * .62), (x + .25, fl + .25 + h, W * .62), .05, 3)); P.raw("seat", *rbox((x - .32, fl + .18 + h, -W * .62), (x - .18, fl + .72 + h, W * .62), .05, 3)); P.raw("trim", *rbox((x - .2, fl, -W * .5), (x + .2, fl + .10 + h, W * .5), .01))

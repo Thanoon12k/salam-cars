@@ -110,16 +110,25 @@ def fabric():
     """woven cotton with soft creases, near white so that the vertex colour decides"""
     S = 512; r = np.random.default_rng(12); x = np.arange(S); X, Y = np.meshgrid(x, x); k = 2 * np.pi * 64 / S
     weave = np.sin(X * k) * (np.sin(Y * k * .5) > 0) + np.sin(Y * k) * (np.sin(X * k * .5) <= 0); n = lambda s, sy=None: (lambda q: q / q.std())(gaussian_filter(r.normal(size=(S, S)), (s, sy or s), mode="wrap"))
-    w = X + 26 * n(34); ridge = 1 - np.abs(np.sin((w * .7 + Y * .35) * 2 * np.pi / S * 3 + 1.4 * n(40))); mask = np.clip(n(48) * .6 + .45, 0, 1); h = gaussian_filter(ridge ** 1.5 * mask, 5, mode="wrap") * 5 + n(18, 9) * .9
+    w = X + 26 * n(34); ridge = 1 - np.abs(np.sin((w * .7 + Y * .35) * 2 * np.pi / S * 3 + 1.4 * n(40))); mask = np.clip(n(48) * .6 + .45, 0, 1); h = gaussian_filter(ridge ** 1.5 * mask, 5, mode="wrap") * 1.2
     h = gaussian_filter(h, 2, mode="wrap"); gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2; wx, wy = np.roll(weave, -1, 1) - np.roll(weave, 1, 1), np.roll(weave, -1, 0) - np.roll(weave, 1, 0)
-    nx, ny = -gx * .62 - wx * .10, gy * .62 + wy * .10; l = np.sqrt(nx * nx + ny * ny + 1); d = np.clip(.93 + .035 * weave + .02 * n(3) + .012 * n(20), 0, 1); a = np.clip(1 - .55 * np.clip(-(h - gaussian_filter(h, 14, mode="wrap")) / 3, 0, 1), 0, 1)
+    nx, ny = -gx * .62 - wx * .22, gy * .62 + wy * .22; l = np.sqrt(nx * nx + ny * ny + 1); d = np.clip(.93 + .035 * weave + .02 * n(3) + .012 * n(20), 0, 1); a = np.clip(1 - .55 * np.clip(-(h - gaussian_filter(h, 14, mode="wrap")) / 3, 0, 1), 0, 1)
     write("fabric", np.repeat((d * (.8 + .2 * a))[..., None], 3, 2), "DXT1"); write("fabric_n", np.dstack([np.full((S, S), .86), ny / l * .5 + .5, a, nx / l * .5 + .5]), "DXT5", srgb=False); return "fabric"
+def hairs():
+    """fine strands with normals, near white so that the vertex colour decides"""
+    r = np.random.default_rng(5); S = 512; a = gaussian_filter(r.random((S, S)), (26, .8), mode="wrap"); a = (a - a.mean()) / a.std(); b = gaussian_filter(r.random((S, S)), (60, 5), mode="wrap"); b = (b - b.mean()) / b.std(); g = np.gradient(a, axis=1)
+    write("hairs", np.repeat(np.clip(.62 + .20 * a + .16 * b, .12, 1.15)[..., None], 3, 2), "DXT1"); write("hairs_n", np.dstack([np.clip(.72 - .12 * a, .5, 1), np.full((S, S), .5), np.clip(.82 + .16 * a, .4, 1), np.clip(.5 - g * .55, 0, 1)]), "DXT5", srgb=False); return "hairs"
+def halo():
+    """round soft glow of a lamp"""
+    S = 128; x = (np.arange(S) + .5) / S * 2 - 1; X, Y = np.meshgrid(x, x); d = np.hypot(X, Y); a = np.clip(1 - d, 0, 1); a = (.55 * a ** 3 + .45 * np.exp(-(d / .16) ** 2)) * (d < 1); write("halo", np.dstack([np.ones((S, S, 3)), a]), "DXT5"); return "halo"
 def puff():
     r = np.random.default_rng(4); S = 128; x = (np.arange(S) + .5) / S * 2 - 1; X, Y = np.meshgrid(x, x); d = np.hypot(X, Y); n = sum(gaussian_filter(r.normal(size=(S, S)), k, mode="wrap") * k * w for k, w in ((3, .5), (8, 1), (16, 1.2))); n /= np.abs(n).max(); a = np.clip(1 - d * (1.05 + n * .35), 0, 1) ** 1.3; write("puff", np.dstack([np.ones((S, S, 3)) * (.92 + .08 * n[..., None]), a]), "DXT5")
 if __name__ == "__main__" and "puff" in sys.argv: puff(); sys.exit()
 if __name__ == "__main__" and "fabric" in sys.argv: fabric(); sys.exit()
+if __name__ == "__main__" and "hairs" in sys.argv: hairs(); sys.exit()
+if __name__ == "__main__" and "halo" in sys.argv: halo(); sys.exit()
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); names = sorted({f[:-6] for f in os.listdir(f"{SRC}/tex")}); only = sys.argv[1:]
     with cf.ProcessPoolExecutor(4) as ex:
-        fs = [ex.submit(tex, n) for n in names if not only or n in only] + [ex.submit(sky, f[:-4]) for f in os.listdir(f"{SRC}/hdr") if not only or "sky" in only] + ([ex.submit(frond), ex.submit(fabric), ex.submit(puff)] if not only or "frond" in only else [])
+        fs = [ex.submit(tex, n) for n in names if not only or n in only] + [ex.submit(sky, f[:-4]) for f in os.listdir(f"{SRC}/hdr") if not only or "sky" in only] + ([ex.submit(frond), ex.submit(fabric), ex.submit(hairs), ex.submit(halo), ex.submit(puff)] if not only or "frond" in only else [])
         for f in fs: print(f.result())

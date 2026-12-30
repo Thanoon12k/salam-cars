@@ -3,16 +3,16 @@
 #include "../common/r3d.h"
 typedef struct { const char *body, *wr, *wf; float mr, mf, zr, zf; const char *clip; float sx, sy, sz, sc; uint32_t paint; } Vis;   /* wheel model radii, half tracks (0: single wheel), seat */
 static const Vis vis[NCARS] = {
-    {"salam", "w_steel", "w_steel", .29f, .29f, .67f, .67f, "drive", -.20f, .36f, .37f, .90f, 0xFF10545C},
-    {"ahmad", "w_alloy", "w_alloy", .33f, .33f, .72f, .72f, "drive", -.24f, .38f, .38f, .92f, 0xFF98501A},
-    {"wanit", "w_steel", "w_steel", .29f, .29f, .74f, .74f, "drive", .22f, .56f, .40f, .95f, 0xFFC9C5B6},
-    {"stuta", "w_plain", "w_plain", .33f, .33f, .62f, 0, "ride", .16f, .86f, 0, .96f, 0xFF1E4468},
+    {"salam", "w_steel", "w_steel", .29f, .29f, .67f, .67f, "drive", -.2f, .41f, .37f, .9f, 0xFF10545C},
+    {"ahmad", "w_alloy", "w_alloy", .33f, .33f, .72f, .72f, "drive", -.24f, .42f, .38f, .92f, 0xFF98501A},
+    {"wanit", "w_steel", "w_steel", .29f, .29f, .74f, .74f, "drive", -.04f, .65f, .40f, .95f, 0xFFC9C5B6},
+    {"stuta", "w_plain", "w_plain", .33f, .33f, .62f, 0, "ride", .185f, .86f, 0, .96f, 0xFF1E4468},
     {"buggy", "w_buggy", "w_buggy", .51f, .51f, .80f, .80f, "drive", -.24f, .50f, .28f, .95f, 0xFF5B5A34},
-    {"minibus", "w_van", "w_van", .34f, .34f, .72f, .72f, "drive", .92f, .74f, .42f, .95f, 0xFFC9C7BF},
+    {"minibus", "w_van", "w_van", .34f, .34f, .72f, .72f, "drive", .83f, .79f, .42f, .95f, 0xFFC9C7BF},
     {"tractor", "w_tractor", "w_tracf", .72f, .40f, .70f, .62f, "drive", -.62f, 1.02f, 0, .96f, 0xFF6E2A1C},
-    {"dirt", "w_dirt", "w_dirt", .35f, .35f, 0, 0, "ride", -.16f, .86f, 0, .98f, 0xFF2C5A3C},
-    {"coupe", "w_sport", "w_sport", .33f, .33f, .79f, .78f, "drive", -.30f, .28f, .38f, .92f, 0xFF1B3147},
-    {"super", "w_sport", "w_sport", .33f, .33f, .82f, .78f, "drive", -.02f, .18f, .36f, .90f, 0xFF7E8285},
+    {"dirt", "w_dirt", "w_dirt", .35f, .35f, 0, 0, "ride", -.19f, .86f, 0, .98f, 0xFF2C5A3C},
+    {"coupe", "w_sport", "w_sport", .33f, .33f, .79f, .78f, "drive", -.4f, .39f, .38f, .92f, 0xFF1B3147},
+    {"super", "w_sport", "w_sport", .33f, .33f, .82f, .78f, "drive", -.08f, .23f, .36f, .9f, 0xFF7E8285},
 };
 /* ---- look of each stage ---- */
 typedef struct { const char *m; int per; float z0, z1, s0, s1, sink; } Prop;      /* average number per chunk in tenths, depth range, scale */
