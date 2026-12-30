@@ -1,0 +1,244 @@
+diff --git a/city/main.c b/city/main.c
+index 6ac452b..1892463 100644
+--- a/city/main.c
++++ b/city/main.c
+@@ -14,7 +14,8 @@ static void apply_opt(void) { snd_vol_music = music_on ? .5f : 0; snd_vol_sfx =
+ static void hero_home(int i) { const char *at = getenv("CITY_AT"); const Place *p = place(at ? at : "home");      /* CITY_AT: test switch, start at a named place */
+     Hero *h = &hero[i]; memset(h, 0, sizeof *h); h->x = p->x - 6.6f + i * 9.6f; h->z = p->z + 2.4f + i * .5f; h->y = ground(h->x, h->z, 0); h->ry = 0; h->camyaw = 0; h->campit = .22f; h->clip = "idle"; }
+ static void world_start(int np) { nplay = np; two_players = np > 1; jobs_init(); hero_home(0); hero_home(1); demo = 0; fade = 1; tmsg = 0; tip[0] = tip[1] = job_done_mask ? 6 : 16; toast("%s %s", day_t > 4 && day_t < 12 ? "صباح الخير!" : day_t < 17 && day_t >= 12 ? "الله يساعدكم!" : "مساء الخير!", np > 1 ? "السيارتين باب البيت" : "سيارتك باب البيت"); { int i; for (i = 0; i < 60; i++) { traffic_tick(.2f); ped_tick(1 / 60.f); } } }
+-void game_init(void) { snd_init(); load(); { const char *h = getenv("CITY_HOUR"); if (h) day0 = (float)atof(h); } apply_opt(); snd_music(2); r_shared_mtls(); r_mtl_def("glow", "halo", 1, 1, MF_BLEND | MF_NOSHADOW | MF_CLAMP, 6, 6, 6); map_init(); jobs_init(); hero_home(0); hero_home(1); { static const char *A[] = {"salam", "ahmad", "man1", "man2", "woman1", "woman2", "worker", "cook"}; int i; for (i = 0; i < 8; i++) r_anim(A[i]); for (i = 0; i < NVD; i++) { r_model(vdef[i].model); } } demo = 1; }
++void game_init(void) { snd_init(); load(); { const char *h = getenv("CITY_HOUR"); if (h) day0 = (float)atof(h); } apply_opt(); snd_music(2); r_shared_mtls(); r_mtl_def("glow", "halo", 1, 1, MF_BLEND | MF_NOSHADOW | MF_CLAMP, 6, 6, 6); map_init(); jobs_init(); hero_home(0); hero_home(1); { /* everything the town can show is read now: a file read in the middle of a drive stops the picture */
++        static const char *A[] = {"salam", "ahmad", "man1", "man2", "woman1", "woman2", "worker", "cook", "police", "man1_far", "man2_far", "woman1_far", "woman2_far", "worker_far", "cook_far", "police_far"}, *K[] = {"sky_day", "sky_sunset", "sky_golden", "sky_night"}, *X[] = {"lantern", "arch", "crate", "palm3", "palm_lo", "an_cat", "an_dog", "taxisign", "lightbar"}; int i; for (i = 0; i < 16; i++) r_anim(A[i]); for (i = 0; i < 4; i++) r_tex(K[i]); for (i = 0; i < 9; i++) r_model(X[i]); r_tex("face_police"); for (i = 0; i < NVD; i++) { r_model(vdef[i].model); r_model(vdef[i].wf); r_model(vdef[i].wr); } } demo = 1; }
+ void game_audio(float *lr, int n) { snd_mix(lr, n); } int game_wants_quit(void) { return quit; }
+ /* ---- input helpers ---- */
+ static int any(int b) { return (pads[0].pressed | pads[1].pressed) & BIT(b); }
+@@ -61,7 +62,7 @@ void game_tick(void) {
+     switch (scr) {
+     case S_TITLE: if (OK_ || any(B_START)) { snd_play(SFX_SELECT, .8f, 0); go(S_MENU); if (!has_save) sel = 1; } break;
+     case S_MENU: list(6); if (sel == 0 && !has_save) sel = UP_ ? 5 : 1; if (BK_) go(S_TITLE); if (OK_) { snd_play(SFX_SELECT, .8f, 0); switch (sel) { case 0: world_start(1); snd_music(1); go(S_PLAY); break; case 1: if (has_save) { go(S_NEW); break; } new_game(); break; case 2: day_t = day0 != 8.5f ? day0 : day_t; world_start(2); snd_music(1); go(S_PLAY); break; case 3: from = S_MENU; go(S_HELP); break; case 4: from = S_MENU; go(S_SET); break; case 5: go(S_QUIT); break; } } break;
+-    case S_PLAY: if (any(B_START)) { quiet(); snd_play(SFX_CLICK, .7f, 0); go(S_PAUSE); break; } if (any(B_SELECT)) { quiet(); go(S_MAP); break; } if (job_on < 0 && retry_t > 0 && any(B_O)) { job_retry(); break; } if (job_on < 0) { for (i = 0; i < nplay; i++) { int j = job_near(i); if (j >= 0 && pads[i].pressed & BIT(B_X)) { job_start(j, i); break; } } } break;
++    case S_PLAY: if (any(B_START) || plat_stop) { quiet(); snd_play(SFX_CLICK, .7f, 0); go(S_PAUSE); break; } if (any(B_SELECT)) { quiet(); go(S_MAP); break; } if (job_on < 0 && retry_t > 0 && any(B_O)) { job_retry(); break; } if (job_on < 0) { for (i = 0; i < nplay; i++) { int j = job_near(i); if (j >= 0 && pads[i].pressed & BIT(B_X)) { job_start(j, i); break; } } } break;
+     case S_PAUSE: list(6); if (BK_) { go(S_PLAY); break; } if (OK_) { snd_play(SFX_SELECT, .8f, 0); switch (sel) { case 0: go(S_PLAY); break; case 1: go(S_MAP); break; case 2: go(S_JOBS); break; case 3: if (job_on >= 0) job_cancel(); else { save(); toast("انحفظت اللعبة"); } go(S_PLAY); break; case 4: from = S_PAUSE; go(S_HELP); break; case 5: save(); demo = 1; nplay = 1; two_players = 0; job_on = -1; jobs_init(); memset(hero, 0, sizeof hero); snd_music(2); go(S_MENU); break; } } break;
+     case S_MAP: if (OK_ || BK_ || any(B_SELECT)) { snd_play(SFX_BACK, .6f, 0); go(S_PLAY); } break;
+     case S_JOBS: if (OK_ || BK_) { snd_play(SFX_BACK, .6f, 0); go(S_PAUSE); } break;
+diff --git a/city/map.c b/city/map.c
+index 493faab..e287626 100644
+--- a/city/map.c
++++ b/city/map.c
+@@ -254,12 +254,12 @@ void map_init(void) {
+         for (j = 0; j < 90; j++) { float a = rf(), d = 14 + rf() * 120, x = i < 2 ? -60 + a * (CW + 120) : i == 2 ? -d : CW + d, z = i == 0 ? -d : i == 1 ? CD + d : a * CD; if (x > RIVER * BP - 4 && x < (RIVER + 1) * BP + 4) continue; put(d > 60 ? "palm_lo" : j % 3 ? "palm1" : "palm3", x, z, rf() * 6, .85f + rf() * .3f, 420); if (d < 60) solid(x - .26f, z - .26f, x + .26f, z + .26f, 0, 5); } flush(k, CW / 2, CD / 2); k->i1 = ninst; }
+     for (i = 0; i < 2; i++) { float x0 = -150, z0 = -150; if (i == 0) { solid(x0, -62, CW + 150, -58, -9, 30); solid(x0, CD + 58, CW + 150, CD + 62, -9, 30); } else { solid(-62, z0, -58, CD + 150, -9, 30); solid(CW + 58, z0, CW + 62, CD + 150, -9, 30); } }
+     { MB b; mb_init(&b, 4, 6); mb_quad(&b, V(RIVER * BP + 8, WATER_Y, CD + 120), V((RIVER + 1) * BP - 8, WATER_Y, CD + 120), V((RIVER + 1) * BP - 8, WATER_Y, -120), V(RIVER * BP + 8, WATER_Y, -120), 0, 0, 1, 1, 0xFF46584E); water = mb_mesh(&b); mb_free(&b); }
+-    for (i = 0; i < NB; i++) mb_free(&bk[i]); fprintf(stderr, "map: %d walls, %d props, %d lamps\n", nbox, ninst, nlamps);
++    for (i = 0; i < NB; i++) mb_free(&bk[i]); for (i = 0; i < ninst; i++) r_model(inst[i].model); fprintf(stderr, "map: %d walls, %d props, %d lamps\n", nbox, ninst, nlamps);
+ }
+ void map_draw(v3 eye, float far, float night, float t) {
+     int i, j; M4 id = m_ident(); Mtl *lit = r_mtl("c_lit"), *gl = r_mtl("lampglow"); (void)t; if (night > .35f) { lit->flags = MF_EMIT; lit->tint[0] = .34f * night; lit->tint[1] = .23f * night; lit->tint[2] = .11f * night; gl->flags = MF_EMIT; } else { lit->flags = 0; lit->tint[0] = .05f; lit->tint[1] = .06f; lit->tint[2] = .065f; gl->flags = 0; }
+-    { float kf = r_lod < 20 ? .5f : 1;      /* the PS3 lets small things go earlier */
+-    for (i = 0; i < nchunk; i++) { Chunk *k = &chunks[i]; float d = i < NC * NR ? hypotf(k->cx - eye.x, k->cz - eye.z) : 0; if (d > far) continue; for (j = 0; j < k->n; j++) if (!((k->mt[j] == M_METAL || k->mt[j] == M_CLOTH) && d > r_lod * 7) && !(k->mt[j] == M_FLAT && d > r_lod * 13)) r_draw(&k->m[j], bm[k->mt[j]], 0, k->m[j].nidx, &id, ~0u);
++    { int ps3 = r_lod < 20; float kf = ps3 ? .5f : 1, small = ps3 ? far * .27f : r_lod * 7, trim = ps3 ? far * .42f : r_lod * 13;      /* the PS3 lets small things go earlier, in half a screen earlier still: window trims are then under half a pixel */
++    for (i = 0; i < nchunk; i++) { Chunk *k = &chunks[i]; float d = i < NC * NR ? hypotf(k->cx - eye.x, k->cz - eye.z) : 0; if (d > far) continue; for (j = 0; j < k->n; j++) if (!((k->mt[j] == M_METAL || k->mt[j] == M_CLOTH) && d > small) && !(k->mt[j] == M_FLAT && d > trim)) r_draw(&k->m[j], bm[k->mt[j]], 0, k->m[j].nidx, &id, ~0u);
+         if (d < 330) for (j = k->i0; j < k->i1; j++) { const Inst *q = &inst[j]; float dx = q->x - eye.x, dz = q->z - eye.z, D = dx * dx + dz * dz; const char *m = q->model; M4 a; if (D > q->far * q->far * kf) continue; if (D > r_lod * r_lod * 12.5f && !strncmp(m, "palm", 4)) m = "palm_lo"; a = m_mul(m_trans(q->x, q->y, q->z), m_mul(m_roty(q->ry), m_scale(q->s, q->s, q->s))); r_draw_model(r_model(m), &a, q->tint); } } }
+     r_draw(&water, mwater, 0, water.nidx, &id, ~0u);
+ }
+diff --git a/common/plat.h b/common/plat.h
+index 8327d18..a8fa243 100644
+--- a/common/plat.h
++++ b/common/plat.h
+@@ -13,6 +13,7 @@ typedef struct {
+     float rumble;               /* written by the game, 0..1 */
+ } Pad;
+ extern Pad pads[2];
++extern int plat_stop;           /* one tick long: a pad went away, the console's own menu opened or the window lost the focus; a running game goes to its pause screen */
+ extern int two_players;         /* set by the game: how to split the keyboard */
+ 
+ /* provided by the game */
+diff --git a/common/r3d.c b/common/r3d.c
+index 0c24c2b..df3ba03 100644
+--- a/common/r3d.c
++++ b/common/r3d.c
+@@ -48,6 +48,24 @@ static void bounds(Mesh *m, const Vtx *v, int n) { float lo[3] = {1e9f, 1e9f, 1e
+ Mesh r_mesh(const Vtx *v, int nv, const uint16_t *i, int ni) { Mesh m; memset(&m, 0, sizeof m); if (nv) bounds(&m, v, nv); m.nvtx = nv; m.nidx = ni; gpu_mesh_create(&m, v, nv, i, ni); return m; }
+ void r_mesh_update(Mesh *m, const Vtx *v, int nv, const uint16_t *i, int ni) { if (nv) bounds(m, v, nv); m->nvtx = nv; m->nidx = ni; gpu_mesh_update(m, v, nv, i, ni); }
+ void r_mesh_free(Mesh *m) { gpu_mesh_free(m); memset(m, 0, sizeof *m); }
++/* The same triangles in an order that lets the chip use its last 20 or so finished corners again: a third to a half less work per corner.
++   Fans around one corner at a time, after "Fast triangle reordering for vertex locality" (Sander, Nehab, Barczak 2007). */
++static void tri_order(uint16_t *ix, int ni) {
++    int nt = ni / 3, nv = 0, i, k, t, f = 0, clock = 20, cur = 0, nd = 0, no = 0, *mem, *first, *tri, *left, *when, *dead; uint16_t *out; uint8_t *done; if (nt < 8) return;
++    for (i = 0; i < nt * 3; i++) if (ix[i] >= nv) nv = ix[i] + 1;
++    mem = malloc(((size_t)nv * 3 + 1 + nt * 6) * sizeof(int)); out = malloc(nt * 6); done = calloc(nt, 1); if (!mem || !out || !done) { free(mem); free(out); free(done); return; }
++    first = mem; left = first + nv + 1; when = left + nv; tri = when + nv; dead = tri + nt * 3; memset(mem, 0, ((size_t)nv * 3 + 1) * sizeof(int));
++    for (i = 0; i < nt * 3; i++) left[ix[i]]++; for (i = 0; i < nv; i++) first[i + 1] = first[i] + left[i]; for (i = 0; i < nt * 3; i++) tri[first[ix[i]] + when[ix[i]]++] = i / 3; memset(when, 0, nv * sizeof(int));
++    while (f >= 0) {
++        int from = nd, best = -1, bp = -1;
++        for (i = first[f]; i < first[f + 1]; i++) if (!done[t = tri[i]]) { done[t] = 1; for (k = 0; k < 3; k++) { int v = ix[t * 3 + k]; out[no++] = v; dead[nd++] = v; left[v]--; if (clock - when[v] > 20) when[v] = clock++; } }
++        for (i = from; i < nd; i++) { int v = dead[i], p = 0; if (left[v] <= 0) continue; if (clock - when[v] + 2 * left[v] <= 20) p = clock - when[v]; if (p > bp) bp = p, best = v; }
++        while (best < 0 && nd > 0) { int v = dead[--nd]; if (left[v] > 0) best = v; }
++        while (best < 0 && cur < nv) { if (left[cur] > 0) best = cur; cur++; }
++        f = best;
++    }
++    if (no == nt * 3) memcpy(ix, out, no * 2); free(mem); free(out); free(done);
++}
+ /* MDL1: nv, ni, nparts; parts {char name[24]; u32 first, count}; vtx; idx - little endian */
+ static struct { char n[32]; Model *m; } moc[128]; static int nmoc;
+ Model *r_model(const char *name) {
+@@ -57,6 +75,7 @@ Model *r_model(const char *name) {
+     nv = rd32(b + 4); ni = rd32(b + 8); np = rd32(b + 12); p = b + 16; m = calloc(1, sizeof *m); m->nparts = np > 24 ? 24 : np;
+     for (i = 0; i < np; i++, p += 32) if (i < 24) { memcpy(m->part[i].name, p, 23); m->part[i].first = rd32(p + 24); m->part[i].count = rd32(p + 28); m->part[i].mtl = r_mtl(m->part[i].name); }
+     if (big) { uint8_t *q = p; for (i = 0; i < nv; i++, q += 32) { int k; uint8_t t; for (k = 0; k < 3; k++) { uint32_t u = rd32(q + k * 4); memcpy(q + k * 4, &u, 4); } for (k = 12; k < 20; k += 2) { t = q[k]; q[k] = q[k + 1]; q[k + 1] = t; } for (k = 20; k < 28; k += 4) { uint32_t u = rd32(q + k); memcpy(q + k, &u, 4); } } for (i = 0; i < ni; i++, q += 2) { uint8_t t = q[0]; q[0] = q[1]; q[1] = t; } }
++    for (i = 0; i < m->nparts; i++) if (!(m->part[i].mtl->flags & (MF_BLEND | MF_GLASS)) && m->part[i].first >= 0 && m->part[i].first + m->part[i].count <= ni) tri_order((uint16_t *)(p + nv * 32) + m->part[i].first, m->part[i].count);
+     m->mesh = r_mesh((Vtx *)p, nv, (uint16_t *)(p + nv * 32), ni); free(b);
+     if (ni > 1800 && strlen(name) < 24 && !strstr(name, "_lo")) { Model *l; int k; char ln[32]; snprintf(ln, sizeof ln, "%s_lo", name); l = r_model(ln); if (l) { m->lo = &l->mesh; for (i = 0; i < m->nparts; i++) for (k = 0; k < l->nparts; k++) if (!strcmp(m->part[i].name, l->part[k].name)) { m->part[i].lfirst = l->part[k].first; m->part[i].lcount = l->part[k].count; } } }
+     if (nmoc < 128) { snprintf(moc[nmoc].n, 32, "%s", name); moc[nmoc++].m = m; } return m;
+@@ -71,6 +90,7 @@ Anim3 *r_anim(const char *name) {
+     for (i = 0; i < np; i++, p += 32) if (i < 8) { memcpy(a->part[i].name, p, 23); a->part[i].first = rd32(p + 24); a->part[i].count = rd32(p + 28); a->part[i].mtl = r_mtl(a->part[i].name); if (!strncmp(a->part[i].name, "face_", 5)) { Mtl *m = a->part[i].mtl; m->albedo = r_tex(a->part[i].name); m->rough = .52f; m->flags = MF_SKIN; m->tint[0] = m->tint[1] = m->tint[2] = 1; } }
+     for (i = 0; i < nc; i++, p += 16) if (i < 12) { memcpy(a->clip[i].name, p, 7); a->clip[i].first = rd32(p + 8); a->clip[i].count = rd32(p + 12); }
+     st = p; ix = st + nv * 12; p = ix + ni * 2 + (ni & 1) * 2; v = malloc((size_t)nv * nf * sizeof(FVtx)); id = malloc(ni * 2); for (i = 0; i < ni; i++) id[i] = ix[i * 2] | ix[i * 2 + 1] << 8;
++    for (i = 0; i < a->nparts; i++) if (a->part[i].first >= 0 && a->part[i].first + a->part[i].count <= ni) tri_order(id + a->part[i].first, a->part[i].count);
+     for (i = 0; i < nv * 12; i += 12) { u = rd32(st + i); memcpy(st + i, &u, 4); u = rd32(st + i + 4); memcpy(st + i + 4, &u, 4); }
+     for (k = 0; k < nf; k++) { int lo[3] = {99999, 99999, 99999}, hi[3] = {-99999, -99999, -99999}, j; Mesh *m = &a->fr[k];
+         for (i = 0; i < nv; i++, p += 10) { FVtx *q = &v[k * nv + i]; float l; int8_t *g = (int8_t *)p + 6; for (j = 0; j < 3; j++) { q->p[j] = (int16_t)(p[j * 2] | p[j * 2 + 1] << 8); if (q->p[j] < lo[j]) lo[j] = q->p[j]; if (q->p[j] > hi[j]) hi[j] = q->p[j]; } q->pad = 0; l = sqrtf(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) + 1e-6f; q->n = gpu_packn(g[0] / l, g[1] / l, g[2] / l); }
+diff --git a/hills/draw.c b/hills/draw.c
+index 050e92c..73039c1 100644
+--- a/hills/draw.c
++++ b/hills/draw.c
+@@ -165,7 +165,8 @@ static void draw_parts(v3 eye, v3 at) {
+ static int cur_sky = -1;
+ static v3 lin(uint32_t c) { return V(powf((c >> 16 & 255) / 255.f, 2.2f), powf((c >> 8 & 255) / 255.f, 2.2f), powf((c & 255) / 255.f, 2.2f)); }
+ static void set_sky(int st) {
+-    const Look *L = &look[st]; if (cur_sky != st) { cur_sky = st; r_sky_load(L->sky); r_sky_aim(L->az); r_sky_light(1, L->sun, L->gnd); r_env.fogcol = lin(L->fogc); }
++    const Look *L = &look[st]; if (cur_sky != st) { int k; cur_sky = st; for (k = 0; k < 9 && L->p[k].m; k++) r_model(L->p[k].m); for (k = 0; k < 3; k++) if (herds[st][k].a) { r_model(herds[st][k].a); r_model(herds[st][k].b); r_model(herds[st][k].c); }      /* at the start of a stage, not in the middle of a drive */
++        r_sky_load(L->sky); r_sky_aim(L->az); r_sky_light(1, L->sun, L->gnd); r_env.fogcol = lin(L->fogc); }
+     r_env.fog_density = L->fog; r_env.fog_height = L->fogh; r_env.exposure = L->expo; r_env.sat = L->sat; r_env.bloom = L->bloom; r_env.wind = L->wind; r_env.dust[0] = L->dustc.x; r_env.dust[1] = L->dustc.y; r_env.dust[2] = L->dustc.z; r_env.dust[3] = L->dust; r_env.shafts = .6f; r_env.clouds = st == 4 ? 0 : st == 3 ? .30f : .55f; r_nlights = 0;
+ }
+ void draw_init(void) {
+diff --git a/hills/main.c b/hills/main.c
+index 816aba0..1893493 100644
+--- a/hills/main.c
++++ b/hills/main.c
+@@ -93,7 +93,7 @@ void game_tick(void) {
+         break;
+     case S_CAR: tick_car(); break;
+     case S_PLAY: { int i;
+-        if (anyp() & BIT(B_START)) { quiet(); snd_play(SFX_CLICK, .8f, 0); go(S_PAUSE); break; }
++        if (anyp() & BIT(B_START) || plat_stop) { quiet(); snd_play(SFX_CLICK, .8f, 0); go(S_PAUSE); break; }
+         drive(); for (i = 0; i < nplayers; i++) if (pads[i].pressed & BIT(B_TR)) snd_play(P[i].who ? SFX_HORN2 : SFX_HORN, .8f, i ? .4f : -.4f);
+         sim_tick(); cam();
+         for (i = 0; i < nplayers; i++) { float r = P[i].dead && P[i].deadt < .35f ? 1 : 0; if (P[i].ground[0] > 0 && P[i].airt == 0 && fabsf(P[i].headvy) > 1.2f) r = mx(r, .4f); pads[i].rumble = r; }
+diff --git a/platform/gpu_rsx.c b/platform/gpu_rsx.c
+index e2910b4..bbb2548 100644
+--- a/platform/gpu_rsx.c
++++ b/platform/gpu_rsx.c
+@@ -197,6 +197,8 @@ void gpu_frame_begin(int w, int h) {
+ static float pl[6][4];
+ static void planes(const M4 *m) { int i, k; for (i = 0; i < 6; i++) { float s = i & 1 ? -1 : 1, l; int r = i / 2; for (k = 0; k < 4; k++) pl[i][k] = m->m[k * 4 + 3] + s * m->m[k * 4 + r]; l = 1 / sqrtf(pl[i][0] * pl[i][0] + pl[i][1] * pl[i][1] + pl[i][2] * pl[i][2]); for (k = 0; k < 4; k++) pl[i][k] *= l; } }
+ static int vis(const Item3 *t, int np) { int i; for (i = 0; i < np; i++) if (pl[i][0] * t->x + pl[i][1] * t->y + pl[i][2] * t->z + pl[i][3] < -t->rad) return 0; return 1; }
++/* lamps reach only so far: whatever stands outside of all of them is drawn with the day program, half as long and the same picture */
++static u8 lamp[6000]; static int lamplit(const Item3 *t) { int i; for (i = 0; i < r_nlights; i++) { const Light3 *l = &r_lights[i]; float x = t->x - l->p.x, y = t->y - l->p.y, z = t->z - l->p.z, r = l->r + t->rad + 1; if (x * x + y * y + z * z < r * r) return 1; } return 0; }
+ static int order[6000]; static float okey[6000]; static int cmp(const void *a, const void *b) { float x = okey[*(int *)a], y = okey[*(int *)b]; return x < y ? -1 : x > y; }
+ static void rows4(const M4 *m, float *o) { int r, c; for (r = 0; r < 4; r++) for (c = 0; c < 4; c++) o[r * 4 + c] = m->m[c * 4 + r]; }
+ static void fogvars(float *p) { p[0] = r_env.fog_density; p[1] = r_env.fog_height > 0 ? r_env.fog_height : 1; p[2] = r_env.low[0]; p[3] = r_env.low[1] > 0 ? r_env.low[1] : 1; }
+@@ -245,10 +247,10 @@ void gpu_view(const View3 *v, const Item3 *it, int n) {
+     rsxSetPolygonOffsetFillEnable(ctx, GCM_FALSE); rsxSetWaitForIdle(ctx); rsxInvalidateTextureCache(ctx, GCM_INVALIDATE_TEXTURE);
+     /* ---- colour ---- */
+     surface(coloff, 2 * W * 4, GCM_SURFACE_DIAGONAL_CENTERED_2, zoff, 2 * W * 4, W, H, 1); rsxSetColorMask(ctx, GCM_COLOR_MASK_R | GCM_COLOR_MASK_G | GCM_COLOR_MASK_B | GCM_COLOR_MASK_A); viewport(v->x, v->y, v->w, v->h); rsxClearSurface(ctx, GCM_CLEAR_Z); planes(&vpm); for (i = 0; i < 8; i++) bound[i] = -1;
+-    for (i = 0; i < n; i++) if (it[i].mesh->gpu && vis(&it[i], 6)) { v3 d = V(it[i].x - v->eye.x, it[i].y - v->eye.y, it[i].z - v->eye.z); int fl = it[i].mtl->flags; float ds = vdot(d, d); order[no++] = i; okey[i] = fl & (MF_GLASS | MF_BLEND) ? 4e9f - ds : fl & (MF_WORLDUV | MF_SPLAT) ? 2e9f + ds : fl & MF_CUTOUT ? 1e9f + ds : ds; }
+-    qsort(order, no, sizeof(int), cmp); bind(2, shtex_); bind(3, env_for[r_sky.tex.id & 255]); { int sky = 0, mode = -1, night = r_nlights > 0; const Mtl *last = 0;
++    for (i = 0; i < n; i++) if (it[i].mesh->gpu && vis(&it[i], 6)) { v3 d = V(it[i].x - v->eye.x, it[i].y - v->eye.y, it[i].z - v->eye.z); int fl = it[i].mtl->flags; float ds = vdot(d, d); order[no++] = i; lamp[i] = r_nlights && (fl & (MF_GLASS | MF_BLEND) || lamplit(&it[i])); okey[i] = fl & (MF_GLASS | MF_BLEND) ? 4e9f - ds : (fl & (MF_WORLDUV | MF_SPLAT) ? 2e9f + ds : fl & MF_CUTOUT ? 1e9f + ds : ds) + (r_nlights && !lamp[i] ? 5e8f : 0); }
++    qsort(order, no, sizeof(int), cmp); bind(2, shtex_); bind(3, env_for[r_sky.tex.id & 255]); { int sky = 0, mode = -1; const Mtl *last = 0;
+       for (k = 0; k <= no; k++) {
+-        const Item3 *t = k < no ? &it[order[k]] : 0; int fl = t ? t->mtl->flags : 0, tr = !t || (fl & (MF_GLASS | MF_BLEND)), m, F, vpn;
++        const Item3 *t = k < no ? &it[order[k]] : 0; int fl = t ? t->mtl->flags : 0, tr = !t || (fl & (MF_GLASS | MF_BLEND)), night = t && lamp[order[k]], m, F, vpn;
+         if (tr && !sky) { v3 s = vnorm(vcross(f, v->up)), u = vcross(s, f); float ty = tanf(v->fovy / 2), tx = ty * v->w / v->h; sky = 1; usev(V_quad); usef(F_sky); s = vmul(s, tx); u = vmul(u, ty); q[0] = s.x; q[1] = s.y; q[2] = s.z; q[3] = 0; q[4] = u.x; q[5] = u.y; q[6] = u.z; q[7] = 0; q[8] = f.x; q[9] = f.y; q[10] = f.z; q[11] = 0; vset(U_uR, q, 3); bind(0, r_sky.tex.id); rsxSetCullFaceEnable(ctx, GCM_FALSE); rsxSetDepthWriteEnable(ctx, GCM_FALSE); rsxSetBlendEnable(ctx, GCM_FALSE); full_tri(); mode = -1; last = 0; }
+         if (!t || list_full()) break;
+         m = tr ? 2 : fl & (MF_CUTOUT | MF_TWOSIDED) ? 1 : 0; if (m != mode) { mode = m; rsxSetBlendEnable(ctx, m == 2); if (m == 2) rsxSetBlendFunc(ctx, GCM_SRC_ALPHA, GCM_ONE_MINUS_SRC_ALPHA, GCM_ONE, GCM_ONE_MINUS_SRC_ALPHA); rsxSetDepthWriteEnable(ctx, m != 2); rsxSetCullFaceEnable(ctx, m != 1); }
+diff --git a/platform/pc.c b/platform/pc.c
+index 67d2542..e59f2ad 100644
+--- a/platform/pc.c
++++ b/platform/pc.c
+@@ -5,7 +5,7 @@
+ #include <string.h>
+ #include "../common/plat.h"
+ #include "../common/r3d.h"
+-Pad pads[2]; int two_players;
++Pad pads[2]; int two_players, plat_stop;
+ uint32_t *fb; int fb_w = 1920, fb_h = 1080, fb_stride = 1920;
+ static int want_h = 1080; static SDL_GameController *gc[2]; static int used_pad[2];
+ static char save_path[1024], base_path[1024]; int r_w, r_h; static SDL_Window *mkwin(int w, int h, Uint32 fl) {
+@@ -112,12 +112,13 @@ int main(int argc, char **argv) {
+         SDL_Event e; double now; int ww, wh;
+         while (SDL_PollEvent(&e)) {
+             if (e.type == SDL_QUIT) run = 0;
++            if ((e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) || e.type == SDL_CONTROLLERDEVICEREMOVED) plat_stop = 1;
+             if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) open_pads();
+             if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F11) { full = !full; SDL_SetWindowFullscreen(w, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); SDL_ShowCursor(!full); }
+         }
+         now = plat_time(); acc += now - last; last = now; if (acc > .1) acc = .1;
+         poll();
+-        while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge[i]; edge[i] = 0; } game_tick(); acc -= 1 / 60.; }
++        while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge[i]; edge[i] = 0; } game_tick(); plat_stop = 0; acc -= 1 / 60.; }
+         SDL_GL_GetDrawableSize(w, &ww, &wh); r_h = ww * 9 / 16 > wh ? wh : ww * 9 / 16; if (r_h > want_h) r_h = want_h; if (r_quality == 0 && r_h > 720) r_h = 720; if (r_h < 240) r_h = 240; r_w = r_h * 16 / 9 & ~1; r_h &= ~1; fb_h = r_h > 1080 ? 1080 : r_h; fb_w = fb_stride = fb_h * 16 / 9;
+         frame(); SDL_GL_SwapWindow(w);
+     }
+diff --git a/platform/ps3.c b/platform/ps3.c
+index e1d32b9..237ed70 100644
+--- a/platform/ps3.c
++++ b/platform/ps3.c
+@@ -19,7 +19,7 @@ SYS_PROCESS_PARAM(1001, 0x100000)
+ Pad pads[2]; int two_players;
+ uint32_t *fb; int fb_w = 1280, fb_h = 720, fb_stride = 1280;
+ int r_w = 1280, r_h = 720; uint32_t *gpu_ui(void); void gpu_finish(void); unsigned gpu_vram_kb(void);
+-static volatile int quit;
++static volatile int quit, menu; int plat_stop;
+ const char *plat_asset(const char *f) { static char p[300]; snprintf(p, sizeof p, "/dev_hdd0/game/%s/USRDIR/assets/%s", game_id, f); return p; }
+ int plat_is_console(void) { return 1; }
+ double plat_time(void) { u64 s, n; sysGetCurrentTime(&s, &n); return (double)s + n * 1e-9; }
+@@ -31,8 +31,8 @@ int plat_save(const char *t) {
+     f = fopen(tmp, "wb"); if (!f) return 0; ok = fwrite(t, 1, n, f) == n; if (fclose(f)) ok = 0;
+     if (!ok) return 0; remove(path); return rename(tmp, path) == 0;
+ }
+-int plat_load(char *b, int cap) { FILE *f = fopen(path, "rb"); int n; if (!f) return 0; n = (int)fread(b, 1, cap - 1, f); if (n < 0) n = 0; b[n] = 0; fclose(f); return n; }
+-static void sys_cb(u64 st, u64 p, void *u) { (void)p; (void)u; if (st == SYSUTIL_EXIT_GAME) quit = 1; }
++int plat_load(char *b, int cap) { FILE *f = fopen(path, "rb"); int n; if (!f) { char tmp[300]; snprintf(tmp, sizeof tmp, "%s.tmp", path); f = fopen(tmp, "rb"); } if (!f) return 0; n = (int)fread(b, 1, cap - 1, f); if (n < 0) n = 0; b[n] = 0; fclose(f); return n; }
++static void sys_cb(u64 st, u64 p, void *u) { (void)p; (void)u; if (st == SYSUTIL_EXIT_GAME) quit = 1; if (st == SYSUTIL_MENU_OPEN) menu = plat_stop = 1; if (st == SYSUTIL_MENU_CLOSE) menu = 0; }
+ 
+ static void picture(void (*draw)(void)) { gpu_frame_begin(r_w, r_h); fb = gpu_ui(); memset(fb, 0, 1280 * 720 * 4); draw(); gpu_frame_end(fb, 1280, 720); }
+ /* ---- audio ---- */
+@@ -57,12 +57,15 @@ static void audio_init_(void) {
+ /* ---- pads ---- */
+ static uint32_t prev[2], edge_[2], heldc[2]; static float sx_[2][4], tr_[2][2]; static float lastr[2];
+ static float stick(int v) { float f = (v - 128) / 127.f, m = fabsf(f); if (m < .22f) return 0; m = (m - .22f) / .78f; if (m > 1) m = 1; return f < 0 ? -m : m; }
++static int port[2] = {-1, -1};      /* the socket of each player: a pad stays with its player when the other one goes away */
+ static void poll(void) {
+-    padInfo inf; padData d; int i, n = 0; ioPadGetInfo(&inf);
+-    pads[0].connected = pads[1].connected = 0;
+-    for (i = 0; i < 7 && n < 2; i++) if (inf.status[i]) {
+-        uint32_t h = 0; int q = n++; Pad *P = &pads[q]; P->connected = 1; memset(&d, 0, sizeof d);
+-        ioPadGetData(i, &d);
++    padInfo inf; padData d; int i, q; memset(&inf, 0, sizeof inf); ioPadGetInfo(&inf);
++    for (q = 0; q < 2; q++) if (port[q] >= 0 && !inf.status[port[q]]) { port[q] = -1; if (!q || two_players) plat_stop = 1; }
++    if (!two_players && port[0] < 0 && port[1] >= 0) { port[0] = port[1]; port[1] = -1; }
++    for (i = 0; i < 7; i++) if (inf.status[i] && port[0] != i && port[1] != i) { if (port[0] < 0) port[0] = i; else if (port[1] < 0) port[1] = i; }
++    for (q = 0; q < 2; q++) {
++        uint32_t h = 0; Pad *P = &pads[q]; i = port[q]; P->connected = i >= 0; if (i < 0 || menu) { heldc[q] = prev[q] = edge_[q] = 0; memset(sx_[q], 0, sizeof sx_[q]); memset(tr_[q], 0, sizeof tr_[q]); P->rumble = 0; } if (i < 0) { P->held = 0; P->lx = P->ly = P->rx = P->ry = P->gas = P->brake = lastr[q] = 0; continue; }
++        memset(&d, 0, sizeof d); ioPadGetData(i, &d); if (menu) d.len = 0;
+         if (d.len > 0) {
+             int a = d.button[2], b = d.button[3];
+             if (a & PAD_CTRL_LEFT) h |= BIT(B_LEFT); if (a & PAD_CTRL_RIGHT) h |= BIT(B_RIGHT); if (a & PAD_CTRL_UP) h |= BIT(B_UP); if (a & PAD_CTRL_DOWN) h |= BIT(B_DOWN);
+@@ -77,7 +80,6 @@ static void poll(void) {
+         if (P->held & BIT(B_LEFT)) P->lx = -1; if (P->held & BIT(B_RIGHT)) P->lx = 1; if (P->held & BIT(B_UP)) P->ly = -1; if (P->held & BIT(B_DOWN)) P->ly = 1;
+         if (fabsf(P->rumble - lastr[q]) > .05f || (P->rumble == 0 && lastr[q] != 0)) { padActParam act; memset(&act, 0, sizeof act); act.small_motor = P->rumble > .5f; act.large_motor = (u8)(P->rumble * 220); ioPadSetActDirect(i, &act); lastr[q] = P->rumble; }
+     }
+-    for (i = n; i < 2; i++) { memset(&pads[i], 0, sizeof(Pad)); heldc[i] = prev[i] = edge_[i] = 0; memset(sx_[i], 0, sizeof sx_[i]); memset(tr_[i], 0, sizeof tr_[i]); }
+ }
+ int main(int argc, char **argv) {
+     double last, acc = 0; int i; (void)argc; (void)argv;
+@@ -87,7 +89,7 @@ int main(int argc, char **argv) {
+     picture(game_loading); picture(game_loading); game_init(); printf("graphics memory in use: %u KB\n", gpu_vram_kb()); audio_init_(); last = plat_time();
+     while (!quit && !game_wants_quit()) {
+         double now; sysUtilCheckCallback(); now = plat_time(); acc += now - last; last = now; if (acc > .1) acc = .1;
+-        poll(); while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge_[i]; edge_[i] = 0; } game_tick(); acc -= 1 / 60.; }
++        poll(); while (acc >= 1 / 60.) { for (i = 0; i < 2; i++) { pads[i].pressed = edge_[i]; edge_[i] = 0; } game_tick(); plat_stop = 0; acc -= 1 / 60.; }
+         picture(game_draw);
+     }
+     quit = 1; if (audio_ok) { u64 r; sysThreadJoin(ath, &r); audioPortStop(aport); audioRemoveNotifyEventQueue(akey); audioPortClose(aport); sysEventQueueDestroy(aq, 0); audioQuit(); }

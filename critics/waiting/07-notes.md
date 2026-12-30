@@ -1,0 +1,26 @@
+# 07 notes (snap5)
+- read all of hills/main.c, city/main.c, city/jobs.c, gfx.c, pc.c, ps3.c, README. Repo report on disk = round 1.
+- save file for headless = PREFIX.save (city: money rep done day opt cars wins; hills: money cars stages flips opt best upg)
+- FAULT 1 (sure): city, solo new player: job card's "Space take job" line covered by on-foot tip bar (c/card1.png). tip on foot never counts down for a new player (tip=16, only counts in car). main.c hud(): show tip only if no card. same in 2P in car (tip y h-44 vs card h-132..-28)
+- FAULT: help page has no walk/steer row; 2P on foot tip never shown -> Ahmad never told arrows walk/steer
+- FAULT: no key hint on settings, new-game?, quit? screens (city)
+- car names masc/fem: استعير صغيرة / ماطور..اشتريها / تركتر..رجعها -> neutral wording
+- city money no thousands comma (hills has)
+- small text in city 17-19 px
+- twomap needs 2x S with save
+- FAULT: city 2P race: countdown digit y=190 hidden by toast y148-196 (c/race2.png)
+- CHECK hills garage: highlighted المكينة at entry but col=0 -> Space does nothing (main.c tick_car `if (garage) continue`)
+- hills: الماطور + اشتريها ; "طور" without shadda; locked stage hint says اختيار though it buys
+- CONFIRMED hills garage: Space on highlighted المكينة does nothing at entry (h/gar0.png money 1,250,000 unchanged, 5 bars)
+- FAULT hills race: countdown 3 covers Salam's key hint in split (h/racec.png)
+- hills result: hud ghosts behind result (باقي للخط under purse) (h/resR.png). sums OK: 1011+4530+4350=9891, 948+4115=5063
+- city text 17-20 px + outside safe area 64x36 (hills keeps both) -> patch to >=22 & safe area
+- next: copy snap5 -> work/, patch, test; hills solo results; city jobs with cargo, borrow prompt
+- hills result: "الأحسن ١٣٩٤ م" ghost peeks under purse (h/res1.png, res2.png). sums verified OK.
+- SUSPECT city job_hud: box width from step text only; cargo bar+label (570..~828) leaves box; dmg text "السيارة تعبانة هواية" leaves gauge box -> test via hook build orig/ (env TJ=job,step TD=dmg)
+- work/ = copy to patch; tw = text width tool (size 1)
+- CONFIRMED (c/o_lunch.png, o_stud.png, o_two.png): cargo label leaves job box by ~55 px, "السيارة تعبانة هواية" leaves gauge box. orig/ has test hook TJ=job,step,def,dmg ; states.sh root prefix
+- patch script: patch.py applies to work/
+- patch.py applied & builds clean in work/ ; now testing (workt/ = work + hook)
+- states with cargo/damage/buy verified fixed (m_n_.png)
+- STOPPED by coordinator. fix.patch final, builds, applies. Hills part + race-tip line: compiled only, no pictures

@@ -1,0 +1,2 @@
+#!/bin/bash
+S=/tmp/claude-0/s/815335916042/scratchpad; cd /home/user/salam-cars; export DISPLAY=:78 LIBGL_ALWAYS_SOFTWARE=1; timeout 60 build/hills --ticks 50 --height 1440 --out $S/h/big > /dev/null 2>&1; f=$(ls $S/h/big_*50.ppm | head -1); convert $f -crop 260x260+380+540 +repage $S/h/f1.png; convert $f -crop 260x260+1940+500 +repage $S/h/f2.png; montage $S/h/f1.png $S/h/f2.png -tile 2x -geometry 800x800+3+3 PNG24:$S/h/faces.png; rm -f $S/h/big_*.ppm

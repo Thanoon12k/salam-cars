@@ -1,0 +1,3 @@
+#!/bin/bash
+S=/tmp/claude-0/s/815335916042/scratchpad; cd /home/user/salam-cars; gcc -O2 -g -Wall -Wno-misleading-indentation -Wno-unused-result -o build/pics tools/pics.c hills/sim.c common/*.c platform/pc.c platform/gpu_gl.c $(sdl2-config --cflags --libs) -lGL -lm 2>&1 | grep -E "error|warning|undefined|multiple"
+DISPLAY=:78 LIBGL_ALWAYS_SOFTWARE=1 timeout 100 build/pics --ticks 7 --every 1 --height 720 --out $S/pics/p >/dev/null 2>&1; cd $S/pics; montage p_00001.ppm p_00002.ppm p_00003.ppm p_00004.ppm p_00005.ppm \( p_00006.ppm -crop 640x720+0+0 +repage \) -tile 2x -geometry 960x540+3+3 PNG24:all.png; convert \( p_00006.ppm -crop 700x720+290+0 +repage \) \( p_00007.ppm -crop 700x720+290+0 +repage \) +append PNG24:faces.png

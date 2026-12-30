@@ -1,0 +1,37 @@
+# notes 09 (critic perf/PS3)
+Reading of platform/ps3.c, gpu_rsx.c, r3d.c (done). Suspects to prove:
+- ps3.c poll(): players are "first two connected ports": unplug pad 1 -> pad 2 steers player 1; heldc[] of old pad stays when d.len==0
+- ps3.c: no handling of SYSUTIL_MENU_OPEN / DRAW (XMB open), game not paused
+- ps3.c plat_save: remove() then rename(): power cut between = lost save; plat_load does not try .tmp
+- gpu_rsx.c: no gcmSetTileInfo / gcmBindZcull: slow on real RSX (not provable on emulator)
+- r3d.c tc[128] full -> texture reloaded every call (count needed)
+- ASAN+UBSan 1500 ticks city solo (drive, pause, jobs, map) and hills solo (drive, pause, restart): clean (o/sc.txt, o/sh.txt)
+- Emulator: free from 15:46 UTC (coordinator compiles PPU modules)
+- ASAN+UBSan city split 1400 ticks + back to menu + new game, hills stage 3 -> 5 -> 1: clean
+- PARAM.SFO OK (HG, bootable, RESOLUTION 63, title/ID match). icons 320x176 ok
+- Shader sizes: lit.vpo 167, litgn 437 vertex instr (night ground); lit fragment 166..232
+- Plan: compile gpu_rsx.c on the host against stub rsx (h/) to count draws/tris/words/VRAM/dyn/late frees and file reads per tick, CPU ms per frame
+- HOST HARNESS works: r3/09/h/b.sh SRC OUT builds base.city/base.hills: real ps3.c+gpu_rsx.c with pretend RSX. env PKG=<pkg>/USRDIR FRAMES WIN PADS PORTS MONKEY MENU PROBE DT
+- City day, one car: ~700 draws + 720 shadow draws, 270k tris + 358k shadow, vertex time ~22 ms/frame; VRAM 162 MB of 249; command list 104k of 523k words
+- City reads files in play on first use: *_far.anm, w_van_lo.mdl, lantern.mdl (0.2-2 MB each)
+- Long random play on harness: city 18000 frames (10 min at 30 fps): no fault, heap constant 129 KB, VRAM 151->167 MB (late-loaded models), max list 115k of 523k words. hills 15000+ same: heap 1895 KB, VRAM 97 MB constant
+- Reads while playing: city *_far.anm at first sight, sky_sunset/night/golden .tex 2.7 MB at 17:00/19:00/5:36 (142 ms on PC harness under load); hills garage: each car 2-6 files when browsing (expected in menu), animals etc on first sight
+- Vertex cache use is poor: ~1.36 vertices per triangle => idea: reorder indices at load (Tipsify) in common/r3d.c
+- Night shaders (347/437 instr) used for ALL items when any lamp is lit => idea: per item light reach test, V_lit for the rest
+- PATCH 1+2 in r3/09/w (common/r3d.c tri_order, gpu_rsx.c lamp[]): vertex time (500 MHz, 8 units): day 18.4->16.2 ms avg; night 34.5->23.7 avg, 47.3->32.7 max; night split 39.8->30.0
+- Emulator run a (city day drive) OK; run b (night save + split + pause + menu) running, output e/b.png
+- Emulator b: save.txt loaded (night, "continue" enabled); short key presses missed because night runs ~1 fps in software: use AUTOPLAY build instead
+- PROVEN (harness runs real ps3.c): split screen, pad 1 unplugged at frame 260 -> pad 2's R2 drives Salam's car, Ahmad's car coasts. Console menu open -> game goes on, gas stuck when read gives len 0 (hills x 39->102 m in 5 s with no input)
+- FIX design: plat_stop flag in plat.h, sticky port[] in ps3.c poll, plat_load falls back to save.tmp; PC focus lost/pad removed -> pause
+- MY MISTAKE, REPAIRED: harness default save path was /dev/null; run as root it was replaced by an empty regular file at 15:52 UTC; recreated as char device 1,3 mode 666 right after. Harness now saves to h/nosave.txt. Tell the coordinator.
+- PATCH: plat_stop/port[] verified (unplug: game pauses, each pad keeps its player, Start goes on; hills menu open: stops at once). city preload: no .tex/.anm/.mdl reads left in 26000 frames, VRAM 173 MB
+- callgrind (30 frames): city ~13M host instr/frame, half of it software HUD (gfx.c fill 4.5M, glyphs 1.2M; hills glyphs 3.2M, fill 5.4M). Estimate on PPU 6-12 ms/frame: not the limit
+- hills stages 2-5 read 16-131 KB files while driving (tent, an_dog, pole, an_goat, an_buffalo); sky read at stage start (OK)
+- PS3 estimate: GPU vertex 18-25 ms day, 34-47 ms night (base) / 24-33 (patched); pixels ~20 ms; 30 fps day, 20 fps night before patch
+- NEXT: w2 = w + AUTOPLAY build for emulator, prints memory
+- Backed up the emulator's EBOOTs in r3/09/bak (restore at the end; delete my save.txt in SLMCITY01/USRDIR)
+- r3/09/bps3.sh builds w2 (AUTOPLAY) ; run with run3.sh
+- EMULATOR (w2, city night split, monkey, 8575 ticks): main memory 24.2 MB of 214 MB, graphics 180.6 MB of 249; no broken commands; list max 214k words -> reduce program switching for glass
+- Night split screen (harness, 3000 frames): base 59 ms avg / 104 max vertex time; patched (order+lamp) 40.6/63.3. Half of the rest = city block meshes, c_flat trims 9.5 ms -> shorten their distance on PS3 (map.c map_draw)
+- WRAP-UP 16:07 UTC: fix.patch written (applies to snap4, both PC games compile clean). Emulator EBOOTs restored, my save.txt removed, no process of mine running. Report in critics/reports/09-performance.md.
+- OPEN: black sky/scene in e/c50.png and e/d65.png (patched build, first frames) - shader compile in the emulator or my lamp change? check first. map.c trim change not built for PS3, picture compare not run. Hills patched not run on emulator. Clean exit not seen.

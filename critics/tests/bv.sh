@@ -1,0 +1,1 @@
+cd /home/user/salam-cars; gcc -O2 -g -Wall -Wno-misleading-indentation -Wno-unused-result -o build/vw tools/view.c common/*.c platform/pc.c platform/gpu_gl.c $(sdl2-config --cflags --libs) -lGL -lm 2>&1 | grep -E "error|warning" | head
