@@ -4,6 +4,7 @@ import io, os, struct, sys, numpy as np, concurrent.futures as cf
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 SRC, OUT = "third_party/src", "assets"
+HD = {"brick": 0, "redbrick": 0, "plaster": 0, "grass": 0, "dustroad": 0, "trail": 0, "road": "asphalt", "sidewalk": "asphalt"}      # 2k on the computer; the 1k ones go to assets/ps3
 def dxt(img, fmt):
     b = io.BytesIO(); Image.fromarray(img, "RGBA" if img.shape[2] == 4 else "RGB").convert("RGBA").save(b, "DDS", pixel_format=fmt); return b.getvalue()[128:]
 def write(name, a, fmt, srgb=True, minsize=4, cutout=False, mipf=None):
@@ -31,6 +32,18 @@ def write(name, a, fmt, srgb=True, minsize=4, cutout=False, mipf=None):
 def load(p, size, mode="RGB"): return np.asarray(Image.open(p).convert(mode).resize((size, size), Image.LANCZOS), np.float32) / 255
 # optional grading: (saturation, gain rgb)
 GRADE = {"adobe": (.75, (.98, .93, .86)), "btile": (.80, (.62, .80, .92)), "tin": (.6, (.86, .87, .88)), "clay": (.72, (1.0, .97, .92)), "lime": (.8, (.90, .88, .83)), "sidewalk": (.8, (1.02, 1.0, .95)), "road": (.5, (.80, .80, .81)), "trail": (.80, (1.02, .98, .92)), "dustroad": (.75, (1.10, 1.06, 1.0)), "marshroad": (.85, (1.05, 1.0, .92)), "sandroad": (.75, (1.05, 1.02, .96)), "brick": (1.0, (1.06, 1.0, .88)), "plaster": (1, (1.32, 1.22, 1.05)), "sand": (1.05, (1.12, 1.1, 1.02)), "dune": (1.0, (1.12, 1.08, 1.0)), "snow": (.5, (1.36, 1.38, 1.42)), "plaster2": (1, (1.15, 1.12, 1.05)), "grass": (.95, (1.0, 1.18, 1.0)), "asphalt": (.6, (.92, .92, .94)), "pavers": (.8, (1.2, 1.17, 1.1)), "concrete": (.8, (1.1, 1.08, 1.05))}
+def hd(n):
+    """2k colour and 1k relief. road and sidewalk have small sources: their fine grain comes from the 2k picture of a like surface"""
+    k = HD[n] or n; N = 2048; big = load(f"{SRC}/tex2/{k}_d.jpg", N); hp = lambda a, s: a - gaussian_filter(a, (s, s) + (0,) * (a.ndim - 2), mode="wrap")
+    if HD[n]:
+        l = big.mean(-1); w = .55 if n == "road" else .30; d = np.clip(load(f"{SRC}/tex/{n}_d.jpg", N) * (1 + w * hp(l, 5) / l.mean())[..., None], 0, 1)
+    else: d = big
+    if n in GRADE:
+        s, g = GRADE[n]; l = d.mean(-1, keepdims=True); d = np.clip((l + (d - l) * s) * np.array(g), 0, 1)
+    write(n, d, "DXT1"); M = 1024; f = lambda q, a, m: load(f"{SRC}/{q}/{a}.jpg", M, m)
+    nn = f("tex", n + "_n", "RGB") + .5 * hp(f("tex2", k + "_n", "RGB"), 3) if HD[n] else f("tex2", k + "_n", "RGB")
+    a = f("tex", n + "_a", "L") if HD[n] or not os.path.exists(f"{SRC}/tex2/{k}_a.jpg") else f("tex2", k + "_a", "L"); rr = f("tex", n + "_r", "L")
+    write(n + "_n", np.dstack([rr, np.clip(nn[..., 1], 0, 1), a, np.clip(nn[..., 0], 0, 1)]), "DXT5", srgb=False); return n
 def tex(n):
     N = min(1024, Image.open(f"{SRC}/tex/{n}_d.jpg").size[0]); d = load(f"{SRC}/tex/{n}_d.jpg", N)
     if n in GRADE:
@@ -123,6 +136,12 @@ def halo():
     S = 128; x = (np.arange(S) + .5) / S * 2 - 1; X, Y = np.meshgrid(x, x); d = np.hypot(X, Y); a = np.clip(1 - d, 0, 1); a = (.55 * a ** 3 + .45 * np.exp(-(d / .16) ** 2)) * (d < 1); write("halo", np.dstack([np.ones((S, S, 3)), a]), "DXT5"); return "halo"
 def puff():
     r = np.random.default_rng(4); S = 128; x = (np.arange(S) + .5) / S * 2 - 1; X, Y = np.meshgrid(x, x); d = np.hypot(X, Y); n = sum(gaussian_filter(r.normal(size=(S, S)), k, mode="wrap") * k * w for k, w in ((3, .5), (8, 1), (16, 1.2))); n /= np.abs(n).max(); a = np.clip(1 - d * (1.05 + n * .35), 0, 1) ** 1.3; write("puff", np.dstack([np.ones((S, S, 3)) * (.92 + .08 * n[..., None]), a]), "DXT5")
+if __name__ == "__main__" and "hd" in sys.argv:      # after the normal run: moves the 1k files to assets/ps3 and writes the 2k ones
+    for n in HD:
+        for e in ("", "_n"):
+            if not os.path.exists(f"assets/ps3/{n}{e}.tex"): os.replace(f"assets/{n}{e}.tex", f"assets/ps3/{n}{e}.tex")
+    with cf.ProcessPoolExecutor(3) as ex: print(*ex.map(hd, HD))
+    sys.exit()
 if __name__ == "__main__" and "puff" in sys.argv: puff(); sys.exit()
 if __name__ == "__main__" and "fabric" in sys.argv: fabric(); sys.exit()
 if __name__ == "__main__" and "hairs" in sys.argv: hairs(); sys.exit()

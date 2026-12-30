@@ -18,11 +18,13 @@ def get(u, p):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     b = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read()
     open(p + ".part", "wb").write(b); os.replace(p + ".part", p)
+HD = ["brick", "redbrick", "plaster", "grass", "dustroad", "trail", "asphalt"]      # also fetched at 2k, for the computer
 def api(k): return json.load(urllib.request.urlopen(urllib.request.Request("https://api.polyhaven.com/files/" + k, headers=UA), timeout=60))
 def tex(kv):
     n, k = kv; d = api(k)
     for m, s in (("Diffuse", "d"), ("nor_gl", "n"), ("Rough", "r"), ("AO", "a")):
         if m in d: get(d[m]["1k"]["jpg"]["url"], f"{D}/tex/{n}_{s}.jpg")
+        if m in d and n in HD and s != "r": get(d[m]["2k"]["jpg"]["url"], f"{D}/tex2/{n}_{s}.jpg")
     return n
 def sky(kv): n, k = kv; get(api(k)["hdri"]["4k"]["hdr"]["url"], f"{D}/hdr/{n}.hdr"); return n
 if __name__ == "__main__":
