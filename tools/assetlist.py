@@ -16,6 +16,7 @@ for game in ('hills', 'city'):
     for f in files:
         b, e = os.path.splitext(f)
         k = b[:-2] if b.endswith('_n') else b
+        if b.endswith('_lo') and e == '.mdl': k = b[:-3]      # lighter copies go with their models
         ok = b in names or k in names or f in names or k in parts and k.startswith('face_') or b.startswith('sky_') and b[4:] in names
         ok = ok or any(p.match(b) and p.pattern not in ('.+_n$',) for p in pats if len(p.pattern) > 6)
         (out if ok else left).append(f)

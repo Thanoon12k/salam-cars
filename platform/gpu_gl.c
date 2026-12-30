@@ -139,10 +139,17 @@ void gpu_frame_begin(int w, int h) {
     nviews = 0; glBindFramebuffer(GL_FRAMEBUFFER, msfbo); glViewport(0, 0, w, h); glDisable(GL_SCISSOR_TEST); glDepthMask(1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 static int uPS; static float lastps;
-static void geo(const Item3 *t, int uB) {
-    const Mesh *m = t->mesh, *q = t->mesh2; float ps = m->ps > 0 ? m->ps : 1; glBindVertexArray(m->vb);
+#ifdef GPU_STATS
+static int stat_n[4], stat_t[4], stat_pass, stat_f;      /* draws and triangles: three shadow slices, colour */
+#endif
+static void geo(const Item3 *t, int uB, int lo) {
+    const Mesh *m = lo ? t->lo : t->mesh, *q = t->mesh2; int first = lo ? t->lfirst : t->first, count = lo ? t->lcount : t->count; float ps = m->ps > 0 ? m->ps : 1; glBindVertexArray(m->vb);
     if (q) { glBindBuffer(GL_ARRAY_BUFFER, ((GLuint *)q->gpu)[0]); glEnableVertexAttribArray(4); glEnableVertexAttribArray(5); if (q->ps > 0) { glVertexAttribPointer(4, 3, GL_SHORT, 0, 12, (void *)(size_t)q->off); glVertexAttribPointer(5, 4, GL_INT_2_10_10_10_REV, 1, 12, (void *)(size_t)(q->off + 8)); } else { glVertexAttribPointer(4, 3, GL_FLOAT, 0, 32, (void *)0); glVertexAttribPointer(5, 4, GL_SHORT, 1, 32, (void *)12); } }
-    else { glDisableVertexAttribArray(4); glDisableVertexAttribArray(5); } if (ps != lastps) { lastps = ps; glUniform1f(uPS, ps); } glUniform1f(uB, q ? t->blend : 0); glDrawElements(GL_TRIANGLES, t->count, GL_UNSIGNED_SHORT, (void *)(size_t)(t->first * 2));
+    else { glDisableVertexAttribArray(4); glDisableVertexAttribArray(5); } if (ps != lastps) { lastps = ps; glUniform1f(uPS, ps); } glUniform1f(uB, q ? t->blend : 0);
+#ifdef GPU_STATS
+    stat_n[stat_pass]++; stat_t[stat_pass] += count / 3; { void r_stats(const Item3 *, int); if (stat_pass == 3) r_stats(t, count); }
+#endif
+    glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, (void *)(size_t)(first * 2));
 }
 static float pl[6][4];
 static void planes(const M4 *m) { int i, k; for (i = 0; i < 6; i++) { float s = i & 1 ? -1 : 1, l; int r = i / 2; for (k = 0; k < 4; k++) pl[i][k] = m->m[k * 4 + 3] + s * m->m[k * 4 + r]; l = sqrtf(pl[i][0] * pl[i][0] + pl[i][1] * pl[i][1] + pl[i][2] * pl[i][2]); for (k = 0; k < 4; k++) pl[i][k] /= l; } }
@@ -156,10 +163,17 @@ void gpu_view(const View3 *v, const Item3 *it, int n) {
     /* ---- shadows ---- */
     glUseProgram(pshadow); uPS = U(pshadow, "uPS"); lastps = -1; glUniform1i(U(pshadow, "uAlb"), 0); glUniform4f(U(pshadow, "uWind"), r_env.wind, r_env.time, 0, 0); { int uB = U(pshadow, "uBl"), uM = U(pshadow, "uM"), uUV = U(pshadow, "uUV"), uF = U(pshadow, "uF"); glActiveTexture(GL_TEXTURE0); glBindFramebuffer(GL_FRAMEBUFFER, shfbo); glViewport(0, 0, shsize, shsize); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.1f, 2); glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE);
     for (c = 0; c < NC; c++) {
+#ifdef GPU_STATS
+        stat_pass = c;
+#endif
         float r = v->shadow_r * mul[c], texel = 2 * r / shsize, dep = r + 160; v3 ctr = c ? vadd(v->focus, vmul(V(f.x, 0, f.z), r * .55f)) : v->focus, up = fabsf(r_sky.sun.y) > .98f ? V(1, 0, 0) : V(0, 1, 0); M4 lv = m_look(vmul(r_sky.sun, 1), V(0, 0, 0), up); v3 q = m_dir(&lv, ctr); q.x = floorf(q.x / texel) * texel; q.y = floorf(q.y / texel) * texel; lv.m[12] = -q.x; lv.m[13] = -q.y; lv.m[14] = -q.z; sm[c] = m_mul(m_ortho(-r, r, -r, r, -dep, dep), lv); shr[c][0] = 2 * r; shr[c][1] = 2 * dep; shr[c][2] = texel;
         glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shtex, 0, c); glClear(GL_DEPTH_BUFFER_BIT); glUniformMatrix4fv(U(pshadow, "uVP"), 1, 0, sm[c].m); planes(&sm[c]);
-        for (i = 0; i < n; i++) { const Item3 *t = &it[i]; int fl = t->mtl->flags; if (fl & (MF_NOSHADOW | MF_BLEND | MF_GLASS) || !vis(t, 4) || (c == 2 && t->rad < 4 * texel)) continue; glUniformMatrix4fv(uM, 1, 0, t->m.m); glUniform1i(uF, fl); glUniform1f(uUV, t->mtl->uvscale); if (fl & MF_CUTOUT) glBindTexture(GL_TEXTURE_2D, t->mtl->albedo.id); geo(t, uB); }
-    } glDisable(GL_POLYGON_OFFSET_FILL); }
+        for (i = 0; i < n; i++) { const Item3 *t = &it[i]; int fl = t->mtl->flags; if (fl & (MF_NOSHADOW | MF_BLEND | MF_GLASS) || !vis(t, 4) || (c == 2 && t->rad < 4 * texel)) continue; glUniformMatrix4fv(uM, 1, 0, t->m.m); glUniform1i(uF, fl); glUniform1f(uUV, t->mtl->uvscale); if (fl & MF_CUTOUT) glBindTexture(GL_TEXTURE_2D, t->mtl->albedo.id); geo(t, uB, t->lo && (c || r_far(t, v))); }
+    } glDisable(GL_POLYGON_OFFSET_FILL);
+#ifdef GPU_STATS
+    stat_pass = 3;
+#endif
+     }
     /* ---- colour ---- */
     glBindFramebuffer(GL_FRAMEBUFFER, msfbo); glViewport(v->x, gy, v->w, v->h); glEnable(GL_SCISSOR_TEST); glScissor(v->x, gy, v->w, v->h); if (nviews > 1) glClear(GL_DEPTH_BUFFER_BIT); planes(&vp);
     glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, r_sky.tex.id); glActiveTexture(GL_TEXTURE0 + 6); glBindTexture(GL_TEXTURE_2D_ARRAY, shtex); glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D_ARRAY, shtex);
@@ -174,12 +188,15 @@ void gpu_view(const View3 *v, const Item3 *it, int n) {
         if (!t) break;
         { int m = tr ? 2 : fl & MF_CUTOUT ? 1 : fl & MF_TWOSIDED ? 3 : 0; if (m != mode) { mode = m; if (m == 2) { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(0); } else { glDisable(GL_BLEND); glDepthMask(1); } if (m == 1 && msaa) glEnable(0x809E); else glDisable(0x809E); if (m == 0 || (m == 2)) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE); } }
         if (t->mtl != last) { last = t->mtl; glUniform1f(uUV, last->uvscale); glUniform1i(uF, fl); glUniform4f(uMt, last->rough, 2.0f, last->bump, 0); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, last->albedo.id); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, last->normal.id); if (fl & MF_SPLAT) { glUniform1f(U(plit, "uUV2"), last->uv2); glActiveTexture(GL_TEXTURE0 + 4); glBindTexture(GL_TEXTURE_2D, last->blend.id); glActiveTexture(GL_TEXTURE0 + 5); glBindTexture(GL_TEXTURE_2D, last->blendn.id); } }
-        glUniform4f(uT, t->tint[0] * last->tint[0], t->tint[1] * last->tint[1], t->tint[2] * last->tint[2], t->tint[3] * (fl & MF_GLASS ? (last->bump > 0 ? last->bump : .55f) : 1)); glUniformMatrix4fv(uM, 1, 0, t->m.m); geo(t, uB);
+        glUniform4f(uT, t->tint[0] * last->tint[0], t->tint[1] * last->tint[1], t->tint[2] * last->tint[2], t->tint[3] * (fl & MF_GLASS ? (last->bump > 0 ? last->bump : .55f) : 1)); glUniformMatrix4fv(uM, 1, 0, t->m.m); geo(t, uB, r_far(t, v));
       } }
     glDepthMask(1); glDisable(GL_BLEND); glDisable(GL_CULL_FACE); glDisable(0x809E); glDisable(GL_SCISSOR_TEST);
 }
 static void tri(void) { glBindVertexArray(vao0); glDrawArrays(GL_TRIANGLES, 0, 3); }
 void gpu_frame_end(const uint32_t *ui, int uw, int uh) {
+#ifdef GPU_STATS
+    { void r_stats(const Item3 *, int); r_stats(0, 0); } if (++stat_f) printf("draws %d %d %d colour %d, thousand triangles %d %d %d colour %d\n", stat_n[0], stat_n[1], stat_n[2], stat_n[3], stat_t[0] / 1000, stat_t[1] / 1000, stat_t[2] / 1000, stat_t[3] / 1000); memset(stat_n, 0, sizeof stat_n); memset(stat_t, 0, sizeof stat_t);
+#endif
     int i, ww, wh, dw, dh; glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); glDisable(GL_CULL_FACE);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, msfbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hfbo); glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     glUseProgram(pssao); glUniform1i(U(pssao, "uD"), 0); glUniform1i(U(pssao, "uA"), 1); glUniform2f(U(pssao, "uPx"), 2.f / W, 2.f / H); glBindFramebuffer(GL_FRAMEBUFFER, aofbo[0]); glViewport(0, 0, W / 2, H / 2); glClearColor(1, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glBindFramebuffer(GL_FRAMEBUFFER, aofbo[1]); glClear(GL_COLOR_BUFFER_BIT); glEnable(GL_SCISSOR_TEST);

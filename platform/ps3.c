@@ -82,7 +82,7 @@ static void poll(void) {
 int main(int argc, char **argv) {
     double last, acc = 0; int i; (void)argc; (void)argv;
     snprintf(path, sizeof path, "/dev_hdd0/game/%s/USRDIR/save.txt", game_id);
-    if (!gpu_init(0)) return 1; ioPadInit(7); for (i = 0; i < 7; i++) ioPadSetPortSetting(i, PAD_SETTINGS_PRESS_ON);
+    r_lod = 15; if (!gpu_init(0)) return 1; ioPadInit(7); for (i = 0; i < 7; i++) ioPadSetPortSetting(i, PAD_SETTINGS_PRESS_ON);
     sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, sys_cb, NULL);
     picture(game_loading); picture(game_loading); game_init(); printf("graphics memory in use: %u KB\n", gpu_vram_kb()); audio_init_(); last = plat_time();
     while (!quit && !game_wants_quit()) {

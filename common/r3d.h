@@ -38,10 +38,10 @@ typedef struct { Tex albedo, normal; float rough, uvscale; int flags; float tint
 typedef struct { int vb, ib, nidx, nvtx; float cx, cy, cz, rad; void *gpu; int off; float ps; } Mesh;   /* ps > 0: one packed animation frame at byte off, positions in steps of ps */
 typedef struct { int16_t p[3], pad; uint32_t n; } FVtx;   /* 12 bytes; n packed by gpu_packn */
 typedef struct { int mtl; int first, count; } Part3;
-typedef struct { Mesh mesh; int nparts; struct { char name[24]; Mtl *mtl; int first, count; } part[24]; } Model;
+typedef struct { Mesh mesh; int nparts; struct { char name[24]; Mtl *mtl; int first, count, lfirst, lcount; } part[24]; const Mesh *lo; } Model;      /* lo: lighter copy for the distance, from <name>_lo.mdl */
 typedef struct { char name[8]; int first, count; } Clip3;
 typedef struct { int nparts, nframes, nclips; struct { char name[24]; Mtl *mtl; int first, count; } part[8]; Clip3 clip[12]; Mesh *fr; } Anim3;
-typedef struct { const Mesh *mesh, *mesh2; float blend; const Mtl *mtl; int first, count; M4 m; float tint[4]; float x, y, z, rad; } Item3;
+typedef struct { const Mesh *mesh, *mesh2, *lo; int lfirst, lcount; float blend; const Mtl *mtl; int first, count; M4 m; float tint[4]; float x, y, z, rad; } Item3;
 typedef struct { v3 sun, suncol, horizon, ground; v3 sh[9]; Tex tex; float rc, rs, gain; } Sky;   /* rc, rs: turn of the picture about y */
 typedef struct {
     int x, y, w, h;               /* pixels, y down */
@@ -70,6 +70,8 @@ void r_mesh_free(Mesh *m);
 /* submission: r_begin, any number of r_draw, then r_view for each camera; list is kept until r_begin */
 void r_begin(void);
 void r_draw(const Mesh *m, const Mtl *mt, int first, int count, const M4 *mm, uint32_t tint);
+extern float r_lod;                             /* metres (at a 60 degree lens) from which the lighter copies are used */
+int r_far(const Item3 *t, const View3 *v);
 void r_draw_model(const Model *m, const M4 *mm, uint32_t paint);     /* paint tints MF_PAINT parts */
 void r_view(const View3 *v);
 Anim3 *r_anim(const char *name);                 /* cached; assets/<name>.anm */

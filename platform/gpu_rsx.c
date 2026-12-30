@@ -20,7 +20,7 @@
 #define DYN_SIZE (2 * 1024 * 1024)
 #define UI_SIZE ((W * H * 4 + 0xFFFF) & ~0xFFFF)
 #define HOST_SIZE (17 * 1024 * 1024)
-#define LABEL 255
+#define LABEL 254      /* and 255 */
 #define T_S16N 1
 #define T_F32 2
 #define T_U8N 4
@@ -143,7 +143,13 @@ static void attribs(const Mesh *m, const Mesh *q) {
     if (m->ps > 0) { AT(0, m->vb, 12, 4, T_S16); AT(2, m->vb + 8, 12, 1, T_CMP); AT(8, m->off, 12, 2, T_F32); AT(3, m->off + 8, 12, 4, T_U8N); AT(9, q->vb, 12, 4, T_S16); AT(10, q->vb + 8, 12, 1, T_CMP); }
     else { AT(0, m->vb, 32, 3, T_F32); AT(2, m->vb + 12, 32, 4, T_S16N); AT(8, m->vb + 20, 32, 2, T_F32); AT(3, m->vb + 28, 32, 4, T_U8N); AT(9, q->vb, 32, 3, T_F32); AT(10, q->vb + 12, 32, 4, T_S16N); }
 }
-static void geo(const Item3 *t) { attribs(t->mesh, t->mesh2); rsxDrawIndexArray(ctx, GCM_TYPE_TRIANGLES, t->mesh->ib + t->first * 2, t->count, GCM_INDEX_TYPE_16B, t->mesh->gpu == (void *)1 ? GCM_LOCATION_CELL : GCM_LOCATION_RSX); }
+/* indexed triangles written by hand, 256 at a time, at most 2047 words behind one header */
+static void draw_idx(u32 off, int count, int loc) {
+    u32 *c = ctx->current, start = 0; int left = count; c[0] = 2u << 18 | 0x181C; c[1] = off; c[2] = 0x10 | loc; c[3] = 1u << 18 | 0x1808; c[4] = GCM_TYPE_TRIANGLES; c += 5;
+    while (left > 0) { int k = (left + 255) >> 8; if (k > 2047) k = 2047; *c++ = 0x40000000u | (u32)k << 18 | 0x1824; while (k--) { int n = left > 256 ? 256 : left; *c++ = (u32)(n - 1) << 24 | start; start += n; left -= n; } }
+    c[0] = 1u << 18 | 0x1808; c[1] = 0; ctx->current = c + 2;
+}
+static void geo(const Item3 *t, int lo) { const Mesh *m = lo ? t->lo : t->mesh; int first = lo ? t->lfirst : t->first, count = lo ? t->lcount : t->count; if (count <= 0) return; attribs(m, t->mesh2); draw_idx(m->ib + first * 2, count, m->gpu == (void *)1 ? GCM_LOCATION_CELL : GCM_LOCATION_RSX); }
 
 /* ---- targets ---- */
 static void surface(u32 col, u32 cp, int aa, u32 z, u32 zp, int w, int h, int colour) {
@@ -172,7 +178,15 @@ int gpu_init(void *u) {
 }
 static int first_view;
 /* Every frame writes its commands into its own list: the end of the last list jumps to the start of this one, which the chip has finished with. */
-static void new_list(void) { u32 *old = ctx->current; ctx->begin = ctx->current = cmdbuf[fidx]; ctx->end = cmdbuf[fidx] + CMD_SIZE / 4 - 1024; *old = 0x20000000u | cmdoff[fidx]; __asm__ volatile("sync"); }
+/* A list may be written again only after the chip has left it. The frame label comes before the wait for the screen at the
+   end of a list, so leaving is told by a second label, the first command of the list that follows. */
+static u32 left_val, left_at[2]; static int lastlist = -1;
+static void new_list(void) {
+    u32 *old = ctx->current; volatile u32 *l = gcmGetLabelAddress(LABEL + 1); if (!left_val) *l = 0;
+    while (left_at[fidx] && (int)(*l - left_at[fidx]) < 0) usleep(100);
+    ctx->begin = ctx->current = cmdbuf[fidx]; ctx->end = cmdbuf[fidx] + CMD_SIZE / 4 - 1024; *old = 0x20000000u | cmdoff[fidx]; __asm__ volatile("sync");
+    rsxSetWriteCommandLabel(ctx, LABEL + 1, ++left_val); if (lastlist >= 0 && lastlist != fidx) left_at[lastlist] = left_val; lastlist = fidx;
+}
 static int list_full(void) { return ctx->current + 8192 > ctx->end; }
 void gpu_frame_begin(int w, int h) {
     int i; (void)w; (void)h; wait_label(frame_label[fidx]); new_list(); frameno++; free_late(); dynused = 0; first_view = 1; curv = curf = -1; lastvb = lastvb2 = ~0u; for (i = 0; i < 8; i++) bound[i] = -1;
@@ -226,7 +240,7 @@ void gpu_view(const View3 *v, const Item3 *it, int n) {
         for (k = 0; k < 4; k++) { shc[c][k] = rw[k] * .25f + (k == 3 ? .25f + .5f * c : 0); shc[c][4 + k] = rw[4 + k] * -.5f + (k == 3 ? .5f : 0); shc[c][8 + k] = rw[8 + k] * .5f + (k == 3 ? .5f - (c ? .0009f : .0004f) : 0); }
         viewport(c * SHH, 0, SHH, SHH);
         for (k = 0; k < 2; k++) for (i = 0; i < n; i++) { const Item3 *t = &it[i]; const Mtl *m = t->mtl; int fl = m->flags; const float *a = t->m.m; float g[24]; if (list_full()) break; if (!t->mesh->gpu || !!(fl & MF_CUTOUT) != k || (fl & (MF_NOSHADOW | MF_BLEND | MF_GLASS)) || t->rad < (c ? 5 : 1.5f) * texel || !vis(t, 4)) continue;
-            if (k) { usef(F_depthcut); bind(0, m->albedo.id); } else usef(F_depth); { float h[12] = {a[0], a[4], a[8], a[12], a[1], a[5], a[9], a[13], a[2], a[6], a[10], a[14]}; memcpy(g, h, 48); } vset(U_uM, g, 3); q[0] = m->uvscale; q[1] = t->mesh2 ? t->blend : 0; q[2] = t->mesh->ps > 0 ? t->mesh->ps : 1; q[3] = fl & MF_WIND ? r_env.wind : 0; vset(U_uK0, q, 1); q[0] = 0; q[1] = r_env.time; q[2] = q[3] = 0; vset(U_uK2, q, 1); geo(t); }
+            if (k) { usef(F_depthcut); bind(0, m->albedo.id); } else usef(F_depth); { float h[12] = {a[0], a[4], a[8], a[12], a[1], a[5], a[9], a[13], a[2], a[6], a[10], a[14]}; memcpy(g, h, 48); } vset(U_uM, g, 3); q[0] = m->uvscale; q[1] = t->mesh2 ? t->blend : 0; q[2] = t->mesh->ps > 0 ? t->mesh->ps : 1; q[3] = fl & MF_WIND ? r_env.wind : 0; vset(U_uK0, q, 1); q[0] = 0; q[1] = r_env.time; q[2] = q[3] = 0; vset(U_uK2, q, 1); geo(t, t->lo && (c || r_far(t, v))); }
     }
     rsxSetPolygonOffsetFillEnable(ctx, GCM_FALSE); rsxSetWaitForIdle(ctx); rsxInvalidateTextureCache(ctx, GCM_INVALIDATE_TEXTURE);
     /* ---- colour ---- */
@@ -241,15 +255,27 @@ void gpu_view(const View3 *v, const Item3 *it, int n) {
         vpn = fl & (MF_WORLDUV | MF_SPLAT) && !(fl & MF_WATER) && r_nocc ? (night ? V_litgn : V_litg) : night ? V_litn : V_lit; if (vpn != curv) { usev(vpn); view_consts(); }
         F = fl & MF_BLEND ? F_blend : fl & MF_WATER ? F_water : fl & MF_SPLAT ? F_splat : fl & MF_CUTOUT ? F_cut : fl & MF_PAINT ? F_paint : fl & MF_GLASS ? F_glass : fl & MF_SKIN ? F_skin : t->mtl->bump > 0 && t->mtl->normal.id != flatn ? (fl & MF_TWOSIDED ? F_bump2 : F_bump) : F_flat; usef(F);
         if (t->mtl != last) { last = t->mtl; bind(0, last->albedo.id); if (F == F_water) bind(1, watern); else if (F != F_flat && F != F_cut && F != F_blend && F != F_paint && F != F_glass) bind(1, last->normal.id); if (fl & MF_SPLAT) { bind(4, last->blend.id); bind(5, last->blendn.id); } }
-        item_consts(t); geo(t);
+        item_consts(t); geo(t, r_far(t, v));
       } }
     rsxSetDepthWriteEnable(ctx, GCM_TRUE); rsxSetBlendEnable(ctx, GCM_FALSE);
 }
+#ifdef EMU
+/* test builds: walks the finished list and names the first broken command */
+static void check_list(void) {
+    u32 *c = cmdbuf[fidx], *e = ctx->current, *l = c; static int bad;
+    while (c < e && !bad) { u32 h = *c, n = h >> 18 & 2047, m = h & 0x3FFFF; if (h == 0) { c++; continue; } if ((h >> 29 && (h & 0xE0000000u) != 0x40000000u) || (m & 3) || m >= 0x10000) { bad = 1; printf("broken command at %d of %d words: %08x; before it, %d words back: %08x %08x %08x\n", (int)(c - cmdbuf[fidx]), (int)(e - cmdbuf[fidx]), h, (int)(c - l), l[0], l[1], l[2]); } l = c; c += n + 1; }
+    { static int most; int w = (int)(e - cmdbuf[fidx]); if (w > most + most / 8) { most = w; printf("command list %d words\n", w); } }
+}
+#endif
 void gpu_frame_end(const uint32_t *ui, int uw, int uh) {
     float q[12] = {0}; u32 ow = dw; int i; (void)ui; (void)uw; (void)uh; __asm__ volatile("sync");
     rsxSetWaitForIdle(ctx); rsxInvalidateTextureCache(ctx, GCM_INVALIDATE_TEXTURE); for (i = 0; i < 8; i++) bound[i] = -1; bind(2, 0); bind(3, 0); bind(4, 0); bind(5, 0);
     surface(doff[cur], dpitch, GCM_SURFACE_CENTER_1, zoff, 2 * W * 4, dw, dh, 1); if (dw * 9 > dh * 16 + 64) ow = dh * 16 / 9; viewport(0, 0, dw, dh); rsxSetClearColor(ctx, 0); rsxClearSurface(ctx, GCM_CLEAR_R | GCM_CLEAR_G | GCM_CLEAR_B | GCM_CLEAR_A); viewport((dw - ow) / 2, 0, ow, dh);
     rsxSetDepthTestEnable(ctx, GCM_FALSE); rsxSetDepthWriteEnable(ctx, GCM_FALSE); rsxSetBlendEnable(ctx, GCM_FALSE); rsxSetCullFaceEnable(ctx, GCM_FALSE); usev(V_quad); vset(U_uR, q, 3); usef(F_final); bind(0, coltex); bind(1, uitex[fidx]); full_tri(); rsxSetDepthTestEnable(ctx, GCM_TRUE);
+    
+#ifdef EMU
+    check_list();
+#endif
     frame_label[fidx] = ++label_val; rsxSetWriteBackendLabel(ctx, LABEL, label_val);
     { static int shown; if (shown) while (gcmGetFlipStatus() != 0) usleep(100); shown = 1; gcmResetFlipStatus(); } gcmSetFlip(ctx, cur); rsxFlushBuffer(ctx); gcmSetWaitFlip(ctx); cur ^= 1; fidx ^= 1;
 }

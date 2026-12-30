@@ -2,6 +2,9 @@
 include $(PSL1GHT)/ppu_rules
 OUT := build/ps3
 CF := -O3 -mcpu=cell -std=gnu99 -Wall -Wno-misleading-indentation -Wno-unused-result -ffast-math -fno-strict-aliasing $(MACHDEP) $(LIBPSL1GHT_INC)
+ifneq ($(EMU),)
+CF += -DEMU      # test build: checks every command list
+endif
 LIBS := $(LIBPSL1GHT_LIB) -lrsx -lgcm_sys -lio -laudio -lsysutil -lsysmodule -lrt -llv2 -lm
 COMMON := common/gfx.c common/font_data.c common/snd.c common/r3d.c common/mtl.c platform/ps3.c platform/gpu_rsx.c
 hills_ID := SLMHILL01

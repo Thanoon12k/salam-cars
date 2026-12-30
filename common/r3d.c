@@ -17,7 +17,7 @@ v3 m_dir(const M4 *m, v3 p) { return V(m->m[0] * p.x + m->m[4] * p.y + m->m[8] *
 v3 m_point(const M4 *m, v3 p) { v3 r = m_dir(m, p); return V(r.x + m->m[12], r.y + m->m[13], r.z + m->m[14]); }
 M4 m_inv_rigid(M4 a) { M4 r = m_ident(); int i, j; v3 t = V(a.m[12], a.m[13], a.m[14]); for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) r.m[i * 4 + j] = a.m[j * 4 + i]; t = m_dir(&r, t); r.m[12] = -t.x; r.m[13] = -t.y; r.m[14] = -t.z; return r; }
 static uint32_t rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
-static uint8_t *slurp(const char *file, int *n) { FILE *f = fopen(plat_asset(file), "rb"); uint8_t *b; long l; if (!f) { fprintf(stderr, "missing asset %s\n", file); return 0; } fseek(f, 0, SEEK_END); l = ftell(f); fseek(f, 0, SEEK_SET); b = malloc(l + 1); *n = (int)fread(b, 1, l, f); b[*n] = 0; fclose(f); return b; }
+static uint8_t *slurp(const char *file, int *n) { FILE *f = fopen(plat_asset(file), "rb"); uint8_t *b; long l; if (!f) { if (!strstr(file, "_lo.")) fprintf(stderr, "missing asset %s\n", file); return 0; } fseek(f, 0, SEEK_END); l = ftell(f); fseek(f, 0, SEEK_SET); b = malloc(l + 1); *n = (int)fread(b, 1, l, f); b[*n] = 0; fclose(f); return b; }
 static struct { char n[32]; Tex t; } tc[128]; static int ntc;
 Tex r_tex(const char *name) {
     int i, n; char f[64]; uint8_t *b; Tex t = {0, 0, 0};
@@ -49,7 +49,7 @@ Mesh r_mesh(const Vtx *v, int nv, const uint16_t *i, int ni) { Mesh m; memset(&m
 void r_mesh_update(Mesh *m, const Vtx *v, int nv, const uint16_t *i, int ni) { if (nv) bounds(m, v, nv); m->nvtx = nv; m->nidx = ni; gpu_mesh_update(m, v, nv, i, ni); }
 void r_mesh_free(Mesh *m) { gpu_mesh_free(m); memset(m, 0, sizeof *m); }
 /* MDL1: nv, ni, nparts; parts {char name[24]; u32 first, count}; vtx; idx - little endian */
-static struct { char n[32]; Model *m; } moc[96]; static int nmoc;
+static struct { char n[32]; Model *m; } moc[128]; static int nmoc;
 Model *r_model(const char *name) {
     int i, n, nv, ni, np, big; char f[64]; uint8_t *b, *p; Model *m; union { uint16_t s; uint8_t c[2]; } e; e.s = 1; big = !e.c[0];
     for (i = 0; i < nmoc; i++) if (!strcmp(moc[i].n, name)) return moc[i].m;
@@ -57,7 +57,9 @@ Model *r_model(const char *name) {
     nv = rd32(b + 4); ni = rd32(b + 8); np = rd32(b + 12); p = b + 16; m = calloc(1, sizeof *m); m->nparts = np > 24 ? 24 : np;
     for (i = 0; i < np; i++, p += 32) if (i < 24) { memcpy(m->part[i].name, p, 23); m->part[i].first = rd32(p + 24); m->part[i].count = rd32(p + 28); m->part[i].mtl = r_mtl(m->part[i].name); }
     if (big) { uint8_t *q = p; for (i = 0; i < nv; i++, q += 32) { int k; uint8_t t; for (k = 0; k < 3; k++) { uint32_t u = rd32(q + k * 4); memcpy(q + k * 4, &u, 4); } for (k = 12; k < 20; k += 2) { t = q[k]; q[k] = q[k + 1]; q[k + 1] = t; } for (k = 20; k < 28; k += 4) { uint32_t u = rd32(q + k); memcpy(q + k, &u, 4); } } for (i = 0; i < ni; i++, q += 2) { uint8_t t = q[0]; q[0] = q[1]; q[1] = t; } }
-    m->mesh = r_mesh((Vtx *)p, nv, (uint16_t *)(p + nv * 32), ni); free(b); if (nmoc < 96) { snprintf(moc[nmoc].n, 32, "%s", name); moc[nmoc++].m = m; } return m;
+    m->mesh = r_mesh((Vtx *)p, nv, (uint16_t *)(p + nv * 32), ni); free(b);
+    if (ni > 5000 && strlen(name) < 24 && !strstr(name, "_lo")) { Model *l; int k; char ln[32]; snprintf(ln, sizeof ln, "%s_lo", name); l = r_model(ln); if (l) { m->lo = &l->mesh; for (i = 0; i < m->nparts; i++) for (k = 0; k < l->nparts; k++) if (!strcmp(m->part[i].name, l->part[k].name)) { m->part[i].lfirst = l->part[k].first; m->part[i].lcount = l->part[k].count; } } }
+    if (nmoc < 128) { snprintf(moc[nmoc].n, 32, "%s", name); moc[nmoc++].m = m; } return m;
 }
 /* ANM1: nv ni nparts nframes nclips scale; parts; clips; per vertex uv+colour; indices; frames of int16 position + int8 normal */
 static struct { char n[24]; Anim3 *a; } anc[24]; static int nanc;
@@ -80,17 +82,27 @@ Anim3 *r_anim(const char *name) {
 static Item3 items[MAXITEMS]; static int nitems;
 void r_begin(void) { nitems = 0; r_nlights = 0; r_nocc = 0; }
 void r_draw(const Mesh *m, const Mtl *mt, int first, int count, const M4 *mm, uint32_t tint) {
-    Item3 *it; v3 c; float s; if (nitems >= MAXITEMS || !count) return; it = &items[nitems++]; it->mesh = m; it->mesh2 = 0; it->blend = 0; it->mtl = mt; it->first = first; it->count = count; it->m = *mm;
+    Item3 *it; v3 c; float s; if (nitems >= MAXITEMS || !count) return; it = &items[nitems++]; it->mesh = m; it->mesh2 = 0; it->lo = 0; it->blend = 0; it->mtl = mt; it->first = first; it->count = count; it->m = *mm;
     it->tint[0] = powf(((tint >> 16) & 255) / 255.f, 2.2f); it->tint[1] = powf(((tint >> 8) & 255) / 255.f, 2.2f); it->tint[2] = powf((tint & 255) / 255.f, 2.2f); it->tint[3] = (tint >> 24) / 255.f;
     c = m_point(mm, V(m->cx, m->cy, m->cz)); it->x = c.x; it->y = c.y; it->z = c.z; s = sqrtf(mm->m[0] * mm->m[0] + mm->m[1] * mm->m[1] + mm->m[2] * mm->m[2]); { float s2 = sqrtf(mm->m[4] * mm->m[4] + mm->m[5] * mm->m[5] + mm->m[6] * mm->m[6]); if (s2 > s) s = s2; } it->rad = m->rad * s;
 }
-void r_draw_model(const Model *m, const M4 *mm, uint32_t paint) { int i; if (!m) return; for (i = 0; i < m->nparts; i++) r_draw(&m->mesh, m->part[i].mtl, m->part[i].first, m->part[i].count, mm, m->part[i].mtl->flags & MF_PAINT ? paint : 0xFFFFFFFFu); }
+float r_lod = 34;
+int r_far(const Item3 *t, const View3 *v) { float dx = t->x - v->eye.x, dy = t->y - v->eye.y, dz = t->z - v->eye.z, k = tanf(v->fovy / 2) * 1.732f / r_lod; return t->lo && (dx * dx + dy * dy + dz * dz) * k * k > 1; }
+void r_draw_model(const Model *m, const M4 *mm, uint32_t paint) {
+    int i; if (!m) return;
+    for (i = 0; i < m->nparts; i++) { int n0 = nitems; r_draw(&m->mesh, m->part[i].mtl, m->part[i].first, m->part[i].count, mm, m->part[i].mtl->flags & MF_PAINT ? paint : 0xFFFFFFFFu); if (m->lo && nitems > n0) { items[n0].lo = m->lo; items[n0].lfirst = m->part[i].lfirst; items[n0].lcount = m->part[i].lcount; } }
+}
 void r_draw_anim(const Anim3 *a, const char *clip, float t, int loop, const M4 *mm, uint32_t tint) {
     int i, k, n0, f0, f1; float x, fr; if (!a) return; for (k = 0; k < a->nclips; k++) if (!strcmp(a->clip[k].name, clip)) break; if (k == a->nclips) k = 0;
     if (loop) { t -= floorf(t); x = t * a->clip[k].count; } else { t = t < 0 ? 0 : t > 1 ? 1 : t; x = t * (a->clip[k].count - 1); }
     f0 = (int)x; fr = x - f0; if (f0 >= a->clip[k].count) f0 = a->clip[k].count - 1; f1 = f0 + 1; if (f1 >= a->clip[k].count) f1 = loop ? 0 : f0;
     for (i = 0; i < a->nparts; i++) { n0 = nitems; r_draw(&a->fr[a->clip[k].first + f0], a->part[i].mtl, a->part[i].first, a->part[i].count, mm, tint); if (nitems > n0 && f1 != f0 && fr > .01f) { items[n0].mesh2 = &a->fr[a->clip[k].first + f1]; items[n0].blend = fr; } }
 }
+#ifdef GPU_STATS
+/* measuring builds: what the list costs, model by model (whole list, before culling) */
+void r_stats(const Item3 *t, int count) { int i, k; static struct { const Mesh *m; int n, t; } q[400]; static int nq; if (!t) { for (k = 0; k < 28; k++) { int b = -1; const char *nm = "built mesh"; for (i = 0; i < nq; i++) if (q[i].t > 0 && (b < 0 || q[i].t > q[b].t)) b = i; if (b < 0) break; for (i = 0; i < nmoc; i++) if (&moc[i].m->mesh == q[b].m) nm = moc[i].n; for (i = 0; i < nanc; i++) if (q[b].m >= anc[i].a->fr && q[b].m < anc[i].a->fr + anc[i].a->nframes) nm = anc[i].n; printf("%6dk triangles %4d draws  %s (%d)\n", q[b].t / 1000, q[b].n, nm, q[b].m->nidx / 3); q[b].t = 0; } nq = 0; return; }
+    for (i = 0; i < nq; i++) if (q[i].m == t->mesh) break; if (i == nq) { if (nq >= 400) return; q[nq].m = t->mesh; q[nq].n = q[nq].t = 0; nq++; } q[i].n++; q[i].t += count / 3; }
+#endif
 void r_view(const View3 *v) { gpu_view(v, items, nitems); }
 /* ---- builder ---- */
 void mb_init(MB *b, int cv, int ci) { memset(b, 0, sizeof *b); b->cv = cv; b->ci = ci; b->v = malloc(cv * sizeof(Vtx)); b->i = malloc(ci * 2); }
