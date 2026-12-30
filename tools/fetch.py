@@ -9,6 +9,7 @@ TEX = dict(  # our name -> poly haven id
  mud="brown_mud_03", palmbark="palm_tree_bark", bark="pine_bark", planks="wood_planks_dirt", shutter="painted_metal_shutter", reed="reed_roof_04",
  roof="concrete_floor_worn_001", rust="rusty_metal_02", plaster2="yellow_plaster", plaster3="white_plaster_02", dryground="dry_ground_01", gravel="gravel_floor")
 TEX["plaster"] = "plastered_wall_04"
+TEX.update(trail="dirt_floor", sandroad="gravelly_sand", dustroad="sandy_gravel_02", marshroad="coast_sand_01")
 SKY = dict(day="kloofendal_48d_partly_cloudy_puresky", clear="qwantani_afternoon_puresky", golden="table_mountain_2_puresky", snow="drakensberg_solitary_mountain_puresky", pink="belfast_sunset_puresky", night="qwantani_moonrise_puresky")
 MODELS = ["island_tree_02", "fir_tree_01", "shrub_02", "grass_medium_01", "namaqualand_boulder_02", "rock_07"]
 MH = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/"

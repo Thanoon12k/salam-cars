@@ -146,8 +146,8 @@ def face_tex(name, c, V, eyeL, eyeR):
     hc = hx(c["hair"]) * .8; st = gaussian_filter(r.random((S, S)), (1.5, .55)); st = np.clip((st - st.mean()) / st.std() * .5 + .5, 0, 1)
     t = np.clip((np.abs(X) - .10) / .52, 0, 1); by = ey + .245 + .085 * np.sin(np.clip(t * 1.15, 0, 1) * np.pi * .75) - .06 * t; bh = .052 * (1 - t) ** .5 + .012; brow = np.exp(-((Y - by) / bh) ** 4) * ((np.abs(X) > .10) & (np.abs(X) < .62)) * up * c.get("brow", 1); a = np.clip(brow * (.62 + .6 * st), 0, .94)[..., None]; im = im * (1 - a) + hc * a
     lid = np.exp(-(((np.abs(X) - ex) / .155) ** 4) - ((Y - (ey + .062 - ((np.abs(X) - ex) / .3) ** 2 * .3)) / .02) ** 2) * up * .85; im = im * (1 - lid[..., None]) + np.array([.07, .05, .05]) * lid[..., None]
-    b = c.get("beard", 0); jaw = np.clip((mouth + .22 - Y + np.clip(np.abs(X) - .38, 0, 1) * 1.55) / .16, 0, 1) * np.clip((Y - (mouth - 1.0)) / .2, 0, 1); must = np.exp(-(np.abs(X) / .30) ** 6 - ((Y - (mouth + .155)) / .06) ** 4); keep = 1 - np.exp(-(np.abs(X) / .30) ** 6 - ((Y - mouth) / .085) ** 6); cheek = np.clip((ey - .30 - Y + np.clip(np.abs(X) - .55, 0, 1) * 1.6) / .14, 0, 1)
-    d = np.clip(jaw * cheek * keep * b + must * max(b, c.get("must", 0)), 0, 1) * up; a = np.clip(d * (.5 + .9 * st * (1 if b > .4 else .6)), 0, .92)[..., None]; im = im * (1 - a) + hc * 1.15 * a
+    b = c.get("beard", 0); jaw = np.clip((mouth + .22 - Y + np.clip(np.abs(X) - .38, 0, 1) * 1.55) / .16, 0, 1) * np.clip((Y - (mouth - .62 + .70 * np.clip(np.abs(X) - .30, 0, 1))) / .16, 0, 1); must = np.exp(-(np.abs(X) / .30) ** 6 - ((Y - (mouth + .155)) / .06) ** 4); keep = 1 - np.exp(-(np.abs(X) / .30) ** 6 - ((Y - mouth) / .085) ** 6); cheek = np.clip((ey - .30 - Y + np.clip(np.abs(X) - .55, 0, 1) * 1.6) / .14, 0, 1)
+    d = np.clip(jaw * cheek * keep * b + must * max(b, c.get("must", 0)), 0, 1) * up; s2 = gaussian_filter(r.random((S, S)), (1.1, .5)); s2 = np.clip((s2 - s2.mean()) / s2.std() * .28 + .5, 0, 1); a = np.clip(d * (.74 + .34 * s2 if b > .4 else .5 + .55 * s2), 0, .93)[..., None]; im = im * (1 - a) + hc * (1.05 + .5 * s2[..., None]) * a
     # eyes: sclera with iris in the strip below
     px = int(S * .9); q = np.hypot(np.arange(100) - 50, (np.arange(100) - 50)[:, None]) / 50; e = np.ones((100, 100, 3)) * np.array([.86, .84, .82]); e *= (1 - .25 * np.clip(q - .5, 0, 1))[..., None]; ir = np.clip((.47 - q) / .04, 0, 1)[..., None]; an = np.arctan2(np.arange(100) - 50, (np.arange(100) - 50)[:, None] + .01); e = e * (1 - ir) + (hx(c.get("eye", 0x4A2C18)) * (.75 + .3 * np.sin(an * 23)[..., None] * .5 + .5 * q[..., None])) * ir; pu = np.clip((.2 - q) / .04, 0, 1)[..., None]; e *= 1 - pu; rim = np.exp(-((q - .46) / .05) ** 2)[..., None] * .55; e *= 1 - rim; hl = np.clip((.09 - np.hypot(np.arange(100) - 60, (np.arange(100) - 38)[:, None]) / 50) / .04, 0, 1)[..., None]; e = e * (1 - hl) + hl; im[px - 0:px + 100, 20:120] = e
     write_tex("face_" + name, np.clip(im, 0, 1), "DXT1")
@@ -213,7 +213,7 @@ def make(name, c, clips, ratio=1.0):
     # ---- clothes from the fitted helper shell
     hem = rig.h["upperleg01.L"][1] - .55; sc, pc, so = hx(c["shirt"]), hx(c["trousers"]), hx(c["shoes"]); loose = c.get("loose", 1.0); belly = c.get("belly", 0)
     def shirt(P, N, vi, C):
-        a = arm[vi]; k = np.where(a, .13 + .10 * np.clip(AL[vi], 0, 1), .10 + .10 * np.clip((sh[1] - P[:, 1]) / 3, 0, 1)) * loose; k = k + .035 * noise3(P, 2.3, 1) * loose + .02 * noise3(P * [1, .5, 1], 6, 2); Q = P + N * k[:, None]; f = np.clip((1.0 - np.abs(P[:, 1] - 1.6) / 2.4), 0, 1) * (N[:, 2] > 0) * belly * ~a; Q[:, 2] += f * .5
+        a = arm[vi]; k = np.where(a, .055 + .13 * np.clip(AL[vi], 0, 1) ** 1.5, .075 + .11 * np.clip((sh[1] - P[:, 1]) / 3, 0, 1)) * loose; cr = 1 - np.abs(noise3(P * [.7, 1.5, .7] + P[:, [1, 1, 1]] * [.35, 0, .2], 2.6, 2)); k = k + .03 * noise3(P, 2.3, 1) * loose + .045 * (cr - .6) * np.where(a, .6, 1); Q = P + N * k[:, None]; f = np.clip((1.0 - np.abs(P[:, 1] - 1.6) / 2.4), 0, 1) * (N[:, 2] > 0) * belly * ~a; Q[:, 2] += f * .5
         C = C * (1 + .05 * noise3(P, 3, 5))[:, None]
         if c.get("trim"): C[(np.abs(AL[vi] - slv) < .07) & a] = hx(c["trim"])
         return Q, C
@@ -226,7 +226,7 @@ def make(name, c, clips, ratio=1.0):
         surf("fabric", sel(tights, tors & ~arm & (np.abs(ys - (hem + 2.2)) < .34)), lambda P, N, vi, C: (P + N * .37, C), cloth, (.84, .86, .82), 1, 12)
     if not robe:
         top = hem + 1.3
-        def pants(P, N, vi, C): d = np.clip((hem - P[:, 1]) / 5, 0, 1); k = (.07 + .16 * d) * c.get("wide", 1) + .03 * noise3(P * [1, .6, 1], 3.2, 3); return P + N * k[:, None], C * (1 + .06 * noise3(P, 2.6, 6))[:, None] * (1 - .25 * np.clip((ANK + 1.2 - P[:, 1]) / 2, 0, 1))[:, None]
+        def pants(P, N, vi, C): d = np.clip((hem - P[:, 1]) / 5, 0, 1); k = (.07 + .16 * d) * c.get("wide", 1) + .03 * noise3(P * [1, .6, 1], 3.2, 3) + .05 * (.4 - np.abs(noise3(P * [.6, 1.8, .6], 2.8, 7))); return P + N * k[:, None], C * (1 + .06 * noise3(P, 2.6, 6))[:, None] * (1 - .25 * np.clip((ANK + 1.2 - P[:, 1]) / 2, 0, 1))[:, None]
         surf("fabric", sel(tights, ~arm & (ys < top) & (ys > ANK - .18) & ~foot | (foot & (ys > ANK - .05))), pants, cloth, pc, 0, 10)
     else:
         def gown(P, N, vi, C): k = .16 + .12 * np.clip((1.8 - P[:, 1]) / 8, 0, 1) + .05 * noise3(P * [1.6, .15, 1.6], 3.4, 4); N2 = N.copy(); N2[:, 1] *= .2; return P + N2 * k[:, None], C * (1 + .05 * noise3(P * [1, .3, 1], 3, 5))[:, None]
@@ -290,8 +290,8 @@ def make(name, c, clips, ratio=1.0):
     print(name, nv, "verts", ni // 3, "tris", len(fr), "frames", os.path.getsize(f"{OUT}/{name}.anm") // 1024, "KB", [p[0] for p in parts])
 SKIN = 0xC08A66
 PEOPLE = {
- "salam": (dict(skin=0xC48F6A, hair=0x17110E, hairlen=.19, curl=.9, beard=.16, shirt=0x1F8A84, trousers=0x8C7B62, shoes=0xE8E4DA, height=1.80, morph={"head-oval": .5}), CLIPS_H, .42),
- "ahmad": (dict(skin=0xB9825C, hair=0x120E0C, hairlen=.09, beard=.95, shirt=0xC8642A, trousers=0x2B3A55, shoes=0x4A3324, sole=0x2A2420, height=1.77, belly=.35, armout=2, morph={"universal-male-young-averagemuscle-maxweight": .38, "head-square": .5, "chin-width-incr": .4}), CLIPS_H, .42),
+ "salam": (dict(skin=0xC48F6A, hair=0x17110E, hairlen=.15, curl=.45, beard=.16, shirt=0x226E69, trousers=0x7C6E5A, shoes=0xCFC8BA, height=1.80, morph={"head-oval": .5}), CLIPS_H, .42),
+ "ahmad": (dict(skin=0xB9825C, hair=0x120E0C, hairlen=.09, beard=.95, shirt=0xA2572B, trousers=0x2B3A55, shoes=0x4A3324, sole=0x2A2420, height=1.77, belly=.35, armout=2, morph={"universal-male-young-averagemuscle-maxweight": .38, "head-square": .5, "chin-width-incr": .4}), CLIPS_H, .42),
  "man1": (dict(skin=SKIN, hair=0x1A1412, hairlen=.10, must=.9, beard=.12, shirt=0xD9DCDD, sleeve=1.92, trousers=0x3C4048, shoes=0x1E1A18, sole=0x141210, height=1.74, morph={"universal-male-young-averagemuscle-maxweight": .3}), CLIPS_P, .15),
  "man2": (dict(skin=0xB07C58, hair=0x8E8A84, hairlen=.07, beard=.8, robe=1, shirt=0xE4DFD2, sleeve=1.95, trousers=0xE4DFD2, shoes=0x5A3E2A, sole=0x2A2018, old=.8, height=1.70, morph={"universal-male-young-averagemuscle-maxweight": .35}), CLIPS_P, .15),
  "woman1": (dict(female=1, skin=0xCB9A78, hair=0x1A1210, robe=1, hijab=0x1B1B1F, shirt=0x202025, sleeve=1.95, trousers=0x202025, shoes=0x1C1A1A, sole=0x141212, brow=.7, height=1.64), CLIPS_P, .15),

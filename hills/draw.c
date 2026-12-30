@@ -18,10 +18,10 @@ static const Vis vis[NCARS] = {
 typedef struct { const char *m; int per; float z0, z1, s0, s1, sink; } Prop;      /* average number per chunk in tenths, depth range, scale */
 typedef struct { const char *sky; float az, fog, fogh, expo, sat, bloom, wind, back, front, dust; uint32_t fogc; v3 sun, gnd, dustc; const char *base, *road; float uvb, uvr; uint32_t cbase; const char *tuft; int ntuft; float water; Prop p[9]; } Look;
 static const Look look[NSTAGES] = {
-    {"clear", 2.15f, .0022f, 22, .85f, .95f, .06f, .9f, 3.0f, .5f, .30f, 0xDFE8DF, {2.55f, 2.30f, 1.90f}, {.10f, .13f, .05f}, {.30f, .21f, .13f}, "grass", "soil", .30f, .34f, 0xCCFFB3, "tuft", 420, 0, {{"palm1", 14, -7, -34, .85f, 1.1f, .1f}, {"palm2", 9, -5.5f, -22, .85f, 1.1f, .1f}, {"palm3", 12, -14, -60, .85f, 1.15f, .1f}, {"citrus", 22, -6.5f, -30, .85f, 1.15f, .05f}, {"tree", 8, -9, -46, .8f, 1.1f, .1f}, {"palm_lo", 60, -58, -150, .9f, 1.3f, .1f}, {"fence", 6, -4.6f, -4.8f, 1, 1, .05f}, {"crate", 3, -4.2f, -5, 1, 1.1f, 0}, {"rock1", 6, -5, 9, .25f, .5f, .1f}}},
-    {"clear", 2.30f, .0026f, 35, .66f, .92f, .05f, .5f, 9.0f, 1.0f, .45f, 0xF0D9B4, {2.60f, 2.20f, 1.65f}, {.42f, .33f, .20f}, {.46f, .33f, .19f}, "dune", "dryground", .16f, .22f, 0xFFF0E6, "drytuft", 34, 0, {{"rock1", 8, -5, -40, .4f, 1.4f, .15f}, {"rock2", 5, -9, -70, .6f, 2.4f, .2f}, {"tent", 2, -10, -26, 1, 1, 0}, {"palm2", 2, -12, -40, .9f, 1.1f, .1f}, {"rock1", 5, 5, 10, .2f, .45f, .1f}, {"pole", 3, -6.4f, -6.6f, 1, 1, 0}, {"palm_lo", 3, -70, -150, .9f, 1.2f, .1f}}},
-    {"snow", 2.05f, .0030f, 45, .62f, .92f, .06f, .5f, 20.0f, .8f, .10f, 0xD2E1F2, {2.45f, 2.30f, 2.10f}, {.75f, .78f, .82f}, {.42f, .44f, .47f}, "snow", "gravel", .22f, .42f, 0xF6FAFF, "drytuft", 16, 0, {{"pine_snow", 60, -6, -60, .7f, 1.35f, .1f}, {"rock_snow", 9, -5, -40, .5f, 2.0f, .15f}, {"pine_snow", 60, -60, -150, .9f, 1.5f, .1f}, {"rock_snow", 4, 5, 10, .25f, .5f, .1f}, {"fence", 4, -4.6f, -4.8f, 1, 1, .1f}, {"pole", 3, -7, -7.2f, 1, 1, 0}}},
-    {"sunset", 2.62f, .0050f, 9, 1.30f, 1.0f, .10f, .7f, .7f, .3f, .35f, 0xE3BD87, {2.42f, 1.41f, .60f}, {.12f, .10f, .07f}, {.24f, .18f, .12f}, "mud", "dirt", .26f, .30f, 0xE4DEC4, "tuft", 130, .95f, {{"reeds", 120, -5.2f, -26, .8f, 1.25f, .1f}, {"reedhouse", 3, -13, -24, 1, 1.1f, .1f}, {"boat", 7, -8, -30, 1, 1, 0}, {"palm1", 4, -12, -50, .9f, 1.1f, .1f}, {"palm_lo", 22, -70, -150, .9f, 1.2f, .1f}, {"reeds", 60, -26, -70, 1, 1.5f, .1f}, {"reeds", 10, 5.5f, 10, .55f, .8f, .2f}}},
+    {"clear", 2.15f, .0020f, 24, 1.02f, 1.0f, .06f, .9f, 3.0f, .5f, .30f, 0xCFE0EE, {2.55f, 2.30f, 1.90f}, {.10f, .13f, .05f}, {.30f, .21f, .13f}, "grass", "trail", .30f, .26f, 0xCCFFB3, "tuft", 900, 0, {{"palm1", 14, -7, -34, .85f, 1.1f, .1f}, {"palm2", 9, -5.5f, -22, .85f, 1.1f, .1f}, {"palm3", 12, -14, -60, .85f, 1.15f, .1f}, {"citrus", 22, -6.5f, -30, .85f, 1.15f, .05f}, {"tree", 8, -9, -46, .8f, 1.1f, .1f}, {"palm_lo", 60, -58, -150, .9f, 1.3f, .1f}, {"fence", 6, -4.6f, -4.8f, 1, 1, .05f}, {"crate", 3, -4.4f, -5.2f, 1, 1.1f, 0}, {"rock1", 5, -5.2f, -12, .25f, .5f, .22f}}},
+    {"clear", 2.30f, .0026f, 35, .66f, .92f, .05f, .5f, 9.0f, 1.0f, .45f, 0xF0D9B4, {2.60f, 2.20f, 1.65f}, {.42f, .33f, .20f}, {.46f, .33f, .19f}, "dune", "dustroad", .16f, .30f, 0xFFF0E6, "drytuft", 90, 0, {{"rock1", 8, -5, -40, .4f, 1.4f, .15f}, {"rock2", 5, -9, -70, .6f, 2.4f, .2f}, {"tent", 2, -10, -26, 1, 1, 0}, {"palm2", 2, -12, -40, .9f, 1.1f, .1f}, {"rock1", 5, 5, 10, .2f, .45f, .1f}, {"pole", 3, -6.4f, -6.6f, 1, 1, 0}, {"palm_lo", 3, -70, -150, .9f, 1.2f, .1f}}},
+    {"snow", 2.05f, .0030f, 45, .62f, .92f, .06f, .5f, 20.0f, .8f, .10f, 0xD2E1F2, {2.45f, 2.30f, 2.10f}, {.75f, .78f, .82f}, {.42f, .44f, .47f}, "snow", "gravel", .22f, .42f, 0xF6FAFF, "drytuft", 40, 0, {{"pine_snow", 60, -6, -60, .7f, 1.35f, .1f}, {"rock_snow", 9, -5, -40, .5f, 2.0f, .15f}, {"pine_snow", 60, -60, -150, .9f, 1.5f, .1f}, {"rock_snow", 4, 5, 10, .25f, .5f, .1f}, {"fence", 4, -4.6f, -4.8f, 1, 1, .1f}, {"pole", 3, -7, -7.2f, 1, 1, 0}}},
+    {"sunset", 2.62f, .0050f, 9, 1.30f, 1.0f, .10f, .7f, .7f, .3f, .35f, 0xE3BD87, {2.42f, 1.41f, .60f}, {.12f, .10f, .07f}, {.24f, .18f, .12f}, "mud", "marshroad", .26f, .28f, 0xE4DEC4, "tuft", 330, .95f, {{"reeds", 120, -5.2f, -26, .8f, 1.25f, .1f}, {"reedhouse", 3, -13, -24, 1, 1.1f, .1f}, {"boat", 7, -8, -30, 1, 1, 0}, {"palm1", 4, -12, -50, .9f, 1.1f, .1f}, {"palm_lo", 22, -70, -150, .9f, 1.2f, .1f}, {"reeds", 60, -26, -70, 1, 1.5f, .1f}, {"reeds", 10, 5.5f, 10, .55f, .8f, .2f}}},
     {"pink", 2.45f, .0060f, 14, 1.45f, 1.0f, .12f, .4f, 0, 0, 0, 0xD6B4B1, {1.36f, .93f, .75f}, {.10f, .13f, .06f}, {.5f, .5f, .5f}, "snow", "snow", .10f, .24f, 0xFFECF4, 0, 0, 0, {{"cloudlet", 34, -8, -40, 1.0f, 3.0f, 1.0f}, {"cloudlet", 26, -40, -150, 3, 8, 3}, {"lantern", 14, -4.4f, -9, .9f, 1.5f, -2.4f}, {"cloudlet", 10, 6, 12, .6f, 1.3f, .8f}}},
 };
 #define CL 32.f            /* chunk length */
@@ -64,6 +64,7 @@ static void build_chunk(Chunk *c) {
         if (L->water > 0) { float d = h[i + 1][j] - water_y(x); if (d < .35f) { float q = s01((.35f - d) / .5f); v *= 1 - .42f * q; road *= 1 - q; } }
         if (br[i + 1] > .3f) road = 0;
         if (stage == 2) { float s = sqrtf(dx * dx + dz * dz); if (s > .75f && a > 6) road = s01((s - .75f) / .4f) * .9f; }
+        { int s; uint32_t o = 0; for (s = 0; s < 24; s += 8) { int q = (int)(col >> s & 255), w = stage == 0 ? 0xDC : 0xF4; o |= (uint32_t)(q + (w - q) * road) << s; } col = o; }       /* the tint of the grass stops at the road */
         k = mb_v(&b, V(x, h[i + 1][j], z), vnorm(V(-dx, 1, -dz)), x, z, cmul(col, v > 1 ? 1 : v), road); b.v[k].c[3] = (uint8_t)(ao * 255);
     }
     for (i = 0; i < CN; i++) for (j = 0; j < NZ - 1; j++) { int p = i * NZ + j, q = p + NZ; mb_tri(&b, p, q, q + 1); mb_tri(&b, p, q + 1, p + 1); }
@@ -72,8 +73,9 @@ static void build_chunk(Chunk *c) {
         int n = L->ntuft, dry = !strcmp(L->tuft, "drytuft"); mb_init(&b, n * 8, n * 12);
         for (i = 0; i < n; i++) {
             uint32_t r = hash2(c->id * 911 + i, 77 + stage), r2 = hash2(i, c->id * 31 + stage); float x = x0 + (r & 0xFFF) / 4096.f * CL, q = (r >> 12 & 0xFFF) / 4096.f, z = r >> 24 & 1 ? 3.3f + q * q * 10 : -3.2f - q * q * 22, y, H, W, a = (r2 & 255) / 255.f * PI, g = .82f + (r2 >> 8 & 63) / 63.f * .2f; int k;
+            float cl = n2(x * .34f + 7, z * .42f) * .65f + n2(x * 1.1f, z * 1.3f + 4) * .35f, grow; if (cl < -.06f + ((r2 >> 20 & 63) / 63.f - .5f) * .35f) continue; grow = s01((cl + .1f) / .7f);      /* plants stand in patches */
             if (bridge_at(x) > .2f) continue; y = gy(x, z); if (L->water > 0 && y < water_y(x) - .05f) continue;
-            H = (dry ? .30f : .26f) + (r2 >> 14 & 63) / 63.f * .30f; if (stage == 3) H *= 1.4f; W = H * .75f;
+            H = (dry ? .30f : .26f) + (r2 >> 14 & 63) / 63.f * .30f; H *= .55f + .75f * grow; if (stage == 3) H *= 1.4f; if (z > 0 && z < 5) H *= .7f; W = H * .75f;
             for (k = 0; k < 2; k++) { float cx = cosf(a + k * 1.57f) * W, cz = sinf(a + k * 1.57f) * W; int p = mb_v(&b, V(x - cx, y - .04f, z - cz), V(0, 1, 0), 0, 1, cmul(0xFFFFFF, g * .72f), 0); mb_v(&b, V(x + cx, y - .04f, z + cz), V(0, 1, 0), 1, 1, cmul(0xFFFFFF, g * .72f), 0); mb_v(&b, V(x + cx, y + H, z + cz), V(0, 1, 0), 1, .06f, cmul(0xFFFFFF, g), .16f); mb_v(&b, V(x - cx, y + H, z - cz), V(0, 1, 0), 0, .06f, cmul(0xFFFFFF, g), .16f); mb_tri(&b, p, p + 1, p + 2); mb_tri(&b, p, p + 2, p + 3); }
         }
         if (b.ni) { c->t = mb_mesh(&b); c->has_t = 1; } mb_free(&b);
@@ -103,6 +105,30 @@ static void props(int id, float cx) {
     }
     if (stage == 3) { float x; for (x = ceilf(x0 / 4) * 4; x < x0 + CL; x += 4) if (x > 20 && fmodf(x + 2, 120) >= 70 && fmodf(x + 2, 120) < 98) { float a = terrain(x), b = terrain(x + 4), sl = atan2f(b - a, 4), sc = sqrtf(16 + (b - a) * (b - a)) / 4; M4 m = m_mul(m_trans(x + 2, (a + b) * .5f, 0), m_mul(m_rotz(sl), m_scale(sc, 1, 1.75f))); r_draw_model(r_model("bridge"), &m, ~0u); } }
 }
+/* flocks beside the road and birds overhead; meshes from animaJS (MIT), see CREDITS.md */
+typedef struct { const char *a, *b, *c; int n, chance; float z, spread, s; } Herd;
+static const Herd herds[NSTAGES][3] = {
+    {{"an_sheep", "an_sheep", "an_lamb", 8, 26, -9, 3.4f, 1}, {"an_hen", "an_rooster", "an_hen", 5, 22, -5.2f, 1.3f, 1}, {"an_donkey", "an_donkey", "an_goat", 2, 18, -6.6f, 1.6f, 1}},
+    {{"an_goat", "an_billy", "an_goat", 6, 24, -9, 3.6f, 1}, {"an_sheep", "an_ram", "an_lamb", 9, 14, -16, 5, 1}, {"an_dog", "an_dog", "an_dog", 1, 10, -5.6f, 1, 1}},
+    {{"an_billy", "an_goat", "an_goat", 4, 20, -8, 3, 1}, {0}, {0}},
+    {{"an_buffalo", "an_buffalo", "an_buffalo", 4, 34, -8.5f, 3.2f, 1}, {"an_stork", "an_heron", "an_heron", 2, 40, -6.4f, 1.8f, 1}, {"an_heron", "an_stork", "an_heron", 1, 20, 6.0f, .8f, 1}},
+    {{0}, {0}, {0}},
+};
+static void animals(int id, float cx) {
+    int k, i; float x0 = id * CL; if (fabsf(x0 + CL / 2 - cx) > 80) return;
+    for (k = 0; k < 3; k++) {
+        const Herd *h = &herds[stage][k]; uint32_t r = hash2(id * 71 + k * 13, 900 + stage); float hx, face; if (!h->a || (int)(r % 100) >= h->chance || id < 0) continue; hx = x0 + 6 + (r >> 8 & 255) / 255.f * (CL - 12); face = (r >> 16 & 1) ? 0 : PI;
+        for (i = 0; i < h->n; i++) {
+            uint32_t q = hash2(id * 19 + i, k * 7 + 3); float a = i * 2.4f, d = h->spread * sqrtf((i + .4f) / h->n), x = hx + cosf(a) * d * 1.3f, z = h->z + sinf(a) * d * .8f, y, t = r_env.time * .4f + i * 1.7f; if (bridge_at(x) > 0) continue; if (h->z < 0 && z > -4.6f) z = -4.6f; if (h->z > 0 && z < 5.2f) z = 5.2f; y = gy(x, z);
+            if (look[stage].water > 0) { float w = water_y(x); if (y < w - .55f) y = w - .55f; if (h->a[3] != 'b' && y < w - .25f) y = w - .25f; }
+            put(i % 5 == 4 ? h->c : i % 4 == 3 ? h->b : h->a, x, y - .01f, z, face + ((q & 255) / 255.f - .5f) * 2.2f + sinf(t) * .05f, h->s * (.92f + (q >> 8 & 63) / 400.f), ~0u);
+        }
+    }
+    if (stage != 4 && id % 3 == 0) {       /* a wheeling flock */
+        const char *b = stage == 3 ? "an_stork_fly" : "an_pigeon_fly"; int n = stage == 3 ? 5 : 11; float R = stage == 3 ? 9 : 6, hy = smooth_h(x0, 60) + (stage == 3 ? 13 : 9), w = stage == 3 ? .22f : .55f;
+        for (i = 0; i < n; i++) { float a = -r_env.time * w + i * (stage == 3 ? 1.1f : .23f), rr = R * (1 + .22f * sinf(i * 2.1f)), x = x0 + 16 + cosf(a) * rr * 1.5f, z = -24 + sinf(a) * rr; M4 m = m_mul(m_trans(x, hy + sinf(i * 1.3f + a * 2) * .9f, z), m_mul(m_roty(-a + PI / 2 + PI), m_mul(m_rotx(.35f + sinf(r_env.time * (stage == 3 ? 2 : 9) + i) * (stage == 3 ? .05f : .25f)), m_scale(stage == 3 ? 1.1f : 1.25f, stage == 3 ? 1.1f : 1.25f, stage == 3 ? 1.1f : 1.25f)))); r_draw_model(r_model(b), &m, ~0u); }
+    }
+}
 static float lane(int i) { return nplayers > 1 ? (i ? -1.35f : 1.35f) : 0; }
 static void hero(int who, const char *clip, float t, int loop, const M4 *m, int hi) { r_draw_anim(r_anim(who ? (hi ? "ahmad" : "ahmad_lo") : (hi ? "salam" : "salam_lo")), clip, t, loop, m, ~0u); }
 /* one car: body matrix, wheel centres in body space and wheel angles */
@@ -118,7 +144,7 @@ static void draw_player(int i, int hi) {
     car3(p->car, p->who, &m, wx, wy, wa, .5f + sinf(p->b.x * .13f) * .04f, 1, nplayers == 1, hi, p->headoff, p->headoy);
 }
 static void rest_pose(int c, float wx[2], float wy[2]) { const CarDef *d = &cars[c]; int k; for (k = 0; k < 2; k++) { wx[k] = d->wx[k] + d->cx; wy[k] = WY(d, k) + d->cy; } }
-static uint32_t coin_col(int v) { return v >= 250 ? 0xFF9FE8FF : v >= 100 ? 0xFFFFC23A : v >= 50 ? 0xFFFFD24A : v >= 25 ? 0xFFE9EDF2 : 0xFFE8B45A; }
+static uint32_t coin_col(int v) { return v >= 250 ? 0xFF8FE0FF : v >= 100 ? 0xFFFFB81E : v >= 50 ? 0xFFFFC62E : v >= 25 ? 0xFFF1F4F8 : 0xFFFFA93C; }
 static void coin(float x, float y, float z, uint32_t col) { Model *q = r_model("coin"); int i; M4 m = m_mul(m_trans(x, y, z), m_mul(m_roty(r_env.time * 2.6f + x * .3f), m_scale(1.15f, 1.15f, 1.15f))); if (q) for (i = 0; i < q->nparts; i++) r_draw(&q->mesh, q->part[i].mtl, q->part[i].first, q->part[i].count, &m, col); }
 static void draw_parts(v3 eye, v3 at) {
     static MB b; int i, n = 0; v3 f = vnorm(vsub(at, eye)), r = vnorm(vcross(f, V(0, 1, 0))), u = vcross(r, f); M4 id = m_ident(); if (!b.v) mb_init(&b, MAXP * 4, MAXP * 6); mb_reset(&b);
@@ -130,7 +156,7 @@ static int cur_sky = -1;
 static v3 lin(uint32_t c) { return V(powf((c >> 16 & 255) / 255.f, 2.2f), powf((c >> 8 & 255) / 255.f, 2.2f), powf((c & 255) / 255.f, 2.2f)); }
 static void set_sky(int st) {
     const Look *L = &look[st]; if (cur_sky != st) { cur_sky = st; r_sky_load(L->sky); r_sky_aim(L->az); r_sky_light(1, L->sun, L->gnd); r_env.fogcol = lin(L->fogc); }
-    r_env.fog_density = L->fog; r_env.fog_height = L->fogh; r_env.exposure = L->expo; r_env.sat = L->sat; r_env.bloom = L->bloom; r_env.wind = L->wind; r_env.dust[0] = L->dustc.x; r_env.dust[1] = L->dustc.y; r_env.dust[2] = L->dustc.z; r_env.dust[3] = L->dust; r_env.shafts = .6f; r_nlights = 0;
+    r_env.fog_density = L->fog; r_env.fog_height = L->fogh; r_env.exposure = L->expo; r_env.sat = L->sat; r_env.bloom = L->bloom; r_env.wind = L->wind; r_env.dust[0] = L->dustc.x; r_env.dust[1] = L->dustc.y; r_env.dust[2] = L->dustc.z; r_env.dust[3] = L->dust; r_env.shafts = .6f; r_env.clouds = st == 4 ? 0 : st == 3 ? .30f : .55f; r_nlights = 0;
 }
 void draw_init(void) {
     static const char *warm[] = {"palm1", "citrus", "coin", "jerry", "arch"}; int i; char n[8]; r_shared_mtls();
@@ -142,12 +168,12 @@ static View3 lastv;
 int draw_project(float x, float y, float z, float *ux, float *uy) { M4 w = m_look(lastv.eye, lastv.at, lastv.up); v3 p = m_point(&w, V(x, y, z)); float f = 1 / tanf(lastv.fovy / 2); if (p.z > -.1f) return 0; *ux = (lastv.x + lastv.w * (.5f + .5f * p.x * f * lastv.h / lastv.w / -p.z)) * 1280 / r_w; *uy = (lastv.y + lastv.h * (.5f - .5f * p.y * f / -p.z)) * 720 / r_h; return 1; }
 static void scenery(float cx, float r0, float r1) {
     int c, c0 = (int)floorf((cx - r0) / CL), c1 = (int)floorf((cx + r1) / CL); M4 id = m_ident(); clock_++;
-    for (c = c0; c <= c1; c++) { Chunk *k = chunk(c); r_draw(&k->g, mg[stage], 0, k->g.nidx, &id, ~0u); if (k->has_w) r_draw(&k->w, mwater, 0, k->w.nidx, &id, ~0u); if (k->has_t && fabsf((c + .5f) * CL - cx) < 70) r_draw(&k->t, r_mtl(look[stage].tuft), 0, k->t.nidx, &id, ~0u); props(c, cx); }
+    for (c = c0; c <= c1; c++) { Chunk *k = chunk(c); r_draw(&k->g, mg[stage], 0, k->g.nidx, &id, ~0u); if (k->has_w) r_draw(&k->w, mwater, 0, k->w.nidx, &id, ~0u); if (k->has_t && fabsf((c + .5f) * CL - cx) < 70) r_draw(&k->t, r_mtl(look[stage].tuft), 0, k->t.nidx, &id, ~0u); props(c, cx); animals(c, cx); }
     if (stage == 1 || stage == 2) { int i0 = (int)floorf(cx / 400) - 2, i; for (i = i0; i < i0 + 5; i++) { M4 m = m_mul(m_trans(i * 400.f, smooth_h(cx, 60) - 14, -330), m_scale(1, stage == 2 ? 1.5f : .30f, 1)); r_draw_model(r_model(stage == 2 ? "mount_snow" : "mount1"), &m, stage == 1 ? 0xFFE8C9A0 : ~0u); } }
 }
 void draw_world(const View *v, int focus) {
-    View3 q; float D, yaw = .30f, pit = .17f, tx, ty, fov = .56f; int i; v3 off; set_sky(stage); r_env.time = game_time; memset(&q, 0, sizeof q); rect_px(&q, v->vx, v->vy, v->vw, v->vh);
-    D = v->vh / v->z / (2 * tanf(fov / 2)); tx = v->x + (v->vx + v->vw * .5f - v->cx) / v->z; ty = v->y + (v->cy - v->vy - v->vh * .5f) / v->z; if (v->vh < 400) { yaw = .24f; pit = .15f; }
+    View3 q; float D, yaw = .30f, pit = .135f, tx, ty, fov = .56f; int i; v3 off; set_sky(stage); r_env.time = game_time; memset(&q, 0, sizeof q); rect_px(&q, v->vx, v->vy, v->vw, v->vh);
+    D = v->vh / v->z / (2 * tanf(fov / 2)); tx = v->x + (v->vx + v->vw * .5f - v->cx) / v->z; ty = v->y + (v->cy - v->vy - v->vh * .5f) / v->z; if (v->vh < 400) { yaw = .24f; pit = .12f; }
     off = V(-sinf(yaw) * cosf(pit), sinf(pit), cosf(yaw) * cosf(pit)); q.at = V(tx, ty, 0); q.eye = vadd(q.at, vmul(off, D)); { float g = gy(q.eye.x, q.eye.z) + 1.6f; if (q.eye.y < g) q.eye.y = g; } q.up = V(0, 1, 0); q.fovy = fov; q.znear = .5f; q.zfar = 900; q.focus = V(tx, ty, -1); q.shadow_r = 9 + D * .22f;
     r_begin(); scenery(tx, 125, 165);
     for (i = 0; i < nplayers; i++) if (fabsf(P[i].b.x - tx) < 40) draw_player(i, 0);
@@ -157,18 +183,18 @@ void draw_world(const View *v, int focus) {
     draw_parts(q.eye, q.at); lastv = q; r_view(&q);
 }
 /* parked car with its owner next to it, on the road of the first stage */
-static void stand(int c, int who, float x, float z, float ry, float t, const char *clip, float ox, float oz) {
+static void stand(int c, int who, float x, float z, float ry, float t, const char *clip, float ox, float oz, float face) {
     float wx[2], wy[2], wa[2] = {.4f, 1.1f}; M4 m = m_mul(m_trans(x, terrain(x) + (vis[c].zr == 0 ? 0 : 0), z), m_roty(ry)), h; rest_pose(c, wx, wy); if (vis[c].zr == 0) m = m_mul(m, m_rotx(-.16f)); car3(c, who, &m, wx, wy, wa, .5f, 0, 0, 1, 0, 0);
-    h = m_mul(m_trans(x + ox, terrain(x + ox) + .0f, z + oz), m_roty(ry - 1.15f)); hero(who, clip, t, 1, &h, 1);
+    h = m_mul(m_trans(x + ox, terrain(x + ox) + .0f, z + oz), m_roty(face)); hero(who, clip, t, 1, &h, 1);
 }
 void draw_garage(int c, int who, float x, float y, float w, float h, float t) {
     View3 q; int st = stage; static float turn; float a = -.75f + sinf(t * .35f) * .35f, D = c == 5 || c == 2 ? 8.2f : 7.4f; (void)turn; if (st != 0) sim_start(0, MODE_SOLO, 1);
-    set_sky(0); r_env.time = t; r_env.dust[3] = .06f; memset(&q, 0, sizeof q); rect_px(&q, x, y, w, h); r_begin(); scenery(3, 90, 90); stand(c, who, 3, 0, 0, t * .28f, "idle", 1.0f, 1.75f);
+    set_sky(0); r_env.time = t; r_env.dust[3] = .06f; memset(&q, 0, sizeof q); rect_px(&q, x, y, w, h); r_begin(); scenery(3, 90, 90); stand(c, who, 3, 0, 0, t * .28f, "idle", 1.0f, 1.75f, -1.15f);
     q.at = V(3.1f, terrain(3) + .82f, 0); q.eye = vadd(q.at, V(sinf(-a) * D * .96f, 1.25f, cosf(a) * D * .96f)); q.up = V(0, 1, 0); q.fovy = w / h > 2.2f ? .52f : .62f; q.znear = .3f; q.zfar = 700; q.focus = V(3, terrain(3) + .5f, 0); q.shadow_r = 5; r_view(&q);
 }
 void draw_lineup(float t) {
     View3 q; if (stage != 0) sim_start(0, MODE_SOLO, 1); set_sky(0); r_env.time = t; r_env.dust[3] = .10f; memset(&q, 0, sizeof q); rect_px(&q, 0, 0, 1280, 720); r_begin(); scenery(4, 110, 130);
-    stand(0, 0, 7.4f, .4f, -.62f, t * .28f, fmodf(t, 9) > 6.5f ? "cheer" : "idle", -1.15f, 2.1f); stand(1, 1, .4f, .4f, PI + .62f, t * .28f + .4f, "idle", 1.0f, 2.2f);
+    stand(0, 0, 7.4f, .4f, -.62f, t * .28f, fmodf(t, 9) > 6.5f ? "cheer" : "idle", -1.15f, 2.1f, -1.72f); stand(1, 1, .4f, .4f, PI + .62f, t * .28f + .4f, "idle", 1.0f, 2.2f, -1.32f);
     q.at = V(3.9f, terrain(4) + 1.05f, 0); q.eye = V(3.9f + sinf(t * .16f) * .7f, terrain(4) + 1.9f, 10.4f); q.up = V(0, 1, 0); q.fovy = .52f; q.znear = .3f; q.zfar = 800; q.focus = V(3.9f, terrain(4) + .5f, .5f); q.shadow_r = 7; r_view(&q);
 }
 void draw_portrait(int who, float x, float y, float r, int mood) { float j = mood == 2 ? sinf(game_time * 24) * 1.5f : 0; g_image(g_img(who ? "pic_ahmad" : "pic_salam"), x - r + j, y - r, r * 2, r * 2, r, 255); }

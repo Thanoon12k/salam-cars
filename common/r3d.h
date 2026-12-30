@@ -47,7 +47,7 @@ typedef struct {
     v3 eye, at, up; float fovy, znear, zfar;
     v3 focus; float shadow_r;     /* centre and radius of the sharpest shadow cascade */
 } View3;
-typedef struct { float fog_density, fog_height; float exposure, sat; v3 fogcol; float wind, time, bloom, night; float dust[4], shafts, low[3]; } Env3;       /* dust: linear colour and amount on paint; shafts: sun rays; low: ground haze density, height, level */
+typedef struct { float fog_density, fog_height; float exposure, sat; v3 fogcol; float wind, time, bloom, night; float dust[4], shafts, low[3], clouds; } Env3;       /* dust: linear colour and amount on paint; shafts: sun rays; low: ground haze density, height, level */
 typedef struct { M4 inv; float hl, hw, clear, top; } Occ3; extern Occ3 r_occ[4]; extern int r_nocc;   /* soft contact shade under vehicles, cleared by r_begin */
 extern Sky r_sky; extern Env3 r_env;
 #define MAX_LIGHTS 8

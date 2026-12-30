@@ -40,7 +40,7 @@ static float mx(float a, float b) { return a > b ? a : b; }
 static void start(void) { int i, np = sel_mode ? 2 : 1; for (i = 0; i < np; i++) { P[i].car = cur[i]; P[i].who = np == 1 ? P[0].who : i; last_car[i] = cur[i]; } race_len = rlen == 0 ? 500 : rlen == 1 ? 1000 : 2000; sim_start(sel_stage, sel_mode, np); demo = 0; two_players = np > 1; snd_music(stages[sel_stage].music); go(S_PLAY); shared_mix = split ? 1 : 0; }
 static int hero_solo;
 static void cam(void) {
-    int i; for (i = 0; i < nplayers; i++) { Player *p = &P[i]; float sp = sqrtf(p->b.vx * p->b.vx + p->b.vy * p->b.vy), tz = 50 - sp * .75f, tx = p->b.x + 3.2f + p->b.vx * .22f, ty = p->b.y + .5f; if (tz < 34) tz = 34; if (nplayers > 1) tz *= .84f; p->camx += (tx - p->camx) * .12f; p->camy += (ty - p->camy) * .1f; p->camz += (tz - p->camz) * .03f; }
+    int i; for (i = 0; i < nplayers; i++) { Player *p = &P[i]; float sp = sqrtf(p->b.vx * p->b.vx + p->b.vy * p->b.vy), tz = 62 - sp * .9f, tx = p->b.x + 3.2f + p->b.vx * .22f, ty = p->b.y + .5f; if (tz < 40) tz = 40; if (nplayers > 1) tz *= .84f; p->camx += (tx - p->camx) * .12f; p->camy += (ty - p->camy) * .1f; p->camz += (tz - p->camz) * .03f; }
 }
 static int upcost(int car, int u) { int l = upg[car][u]; return (int)(900 * (1 + .45f * car) * (l + 1) * (1 + l * .55f)) / 100 * 100; }
 static void quiet(void) { snd_engine(0, 0, 0, 0, 0); snd_engine(1, 0, 0, 0, 0); snd_skid(0, 0); snd_skid(1, 0); snd_wind(0); pads[0].rumble = pads[1].rumble = 0; }
