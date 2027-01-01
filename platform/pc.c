@@ -5,6 +5,7 @@
 #include <string.h>
 #include "../common/plat.h"
 #include "../common/r3d.h"
+#include "../common/gfx.h"
 Pad pads[2]; int two_players, plat_stop;
 uint32_t *fb; int fb_w = 1920, fb_h = 1080, fb_stride = 1920;
 static int want_h = 1080; static SDL_GameController *gc[2]; static int used_pad[2];
@@ -61,7 +62,18 @@ static void poll(void) {
         q->connected = 1; q->held = h; edge[p] |= h & ~prev_raw[p]; prev_raw[p] = h;
     }
 }
-static void frame(void) { memset(fb, 0, fb_stride * fb_h * 4); gpu_frame_begin(r_w, r_h); game_draw(); gpu_frame_end(fb, fb_w, fb_h); }
+/* F9: how fine the picture is, kept in a small file beside the save */
+static double qual_t; static void quality_file(int write) { char fn[1100]; FILE *f; int q; snprintf(fn, sizeof fn, "%s.quality", save_path); if ((f = fopen(fn, write ? "w" : "r"))) { if (write) fprintf(f, "%d\n", r_quality); else if (fscanf(f, "%d", &q) == 1 && q >= 0 && q <= 2) r_quality = q; fclose(f); } }
+static void quality_next(void) { r_quality = (r_quality + 2) % 3; qual_t = plat_time() + 2.5; quality_file(1); }
+/* F10: pictures in the last second, and the longest one of them in thousandths of a second */
+static int meter; static void draw_meter(void) {
+    static double last, t0; static float worst, show; static int n, fps; double now = plat_time(); float d = (now - last) * 1000; char s[90]; last = now; if (d < 2000 && d > worst) worst = d; n++;
+    if (now - t0 >= 1) { fps = (int)(n / (now - t0) + .5); show = worst; n = 0; worst = 0; t0 = now; }
+    if (now < qual_t) { static const char *N[] = {"جودة الرسم: خفيفة", "جودة الرسم: وسط", "جودة الرسم: عالية"}; float w = g_textw(N[r_quality], 30) + 48; g_rrect(640 - w / 2, 330, w, 56, 14, 0xE6141E26); g_text(640, 358, 30, 0xFFF8F4EA, A_CENTER, N[r_quality]); }
+    if (!meter) return;
+    snprintf(s, sizeof s, "%d صورة بالثانية، أطول صورة %d ملي", fps, (int)(show + .5f)); { float w = g_textw(s, 18) + 24; g_rrect(640 - w / 2, 2, w, 26, 8, 0xE6141E26); g_text(640, 15, 18, 0xFFF8F4EA, A_CENTER, s); }
+}
+static void frame(void) { memset(fb, 0, fb_stride * fb_h * 4); gpu_frame_begin(r_w, r_h); game_draw(); draw_meter(); gpu_frame_end(fb, fb_w, fb_h); }
 /* headless script: "frame:key[+dur];..." e.g. "10:Space;60:W+300" ; ends after N ticks */
 typedef struct { int f, d, k; } Scr;
 int main(int argc, char **argv) {
@@ -75,7 +87,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--height") && i + 1 < argc) want_h = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--bench")) bench = 1;
     }
-    if (shots) SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
+    if (shots) SDL_setenv("SDL_AUDIODRIVER", "dummy", 1); meter = getenv("FPS") != 0;
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER)) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "SDL", SDL_GetError(), 0); return 1; }
     { char *pp = SDL_GetPrefPath("SalamAhmad", game_id); snprintf(save_path, sizeof save_path, "%ssave.txt", pp ? pp : ""); SDL_free(pp); if (shots) snprintf(save_path, sizeof save_path, "%s.save", prefix); }
     { char *bp = SDL_GetBasePath(); snprintf(base_path, sizeof base_path, "%s", bp ? bp : ""); SDL_free(bp); }
@@ -100,6 +112,7 @@ int main(int argc, char **argv) {
         }
         } printf("avg draw %.2f ms over %d frames\n", tm / nd * 1000, nd); return 0;
     }
+    quality_file(0);
     SDL_Window *w = mkwin(1280, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0)); if (!w) return 1;
     SDL_AudioSpec as = {0}; SDL_AudioDeviceID dev; double last, acc = 0; int run = 1; if (SDL_GL_SetSwapInterval(-1)) SDL_GL_SetSwapInterval(1);
     if (full) SDL_ShowCursor(0);
@@ -114,6 +127,8 @@ int main(int argc, char **argv) {
             if (e.type == SDL_QUIT) run = 0;
             if ((e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) || e.type == SDL_CONTROLLERDEVICEREMOVED) plat_stop = 1;
             if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) open_pads();
+            if (e.type == SDL_KEYDOWN && !e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_F9) quality_next();
+            if (e.type == SDL_KEYDOWN && !e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_F10) meter = !meter;
             if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F11) { full = !full; SDL_SetWindowFullscreen(w, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); SDL_ShowCursor(!full); }
         }
         now = plat_time(); acc += now - last; last = now; if (acc > .1) acc = .1;
