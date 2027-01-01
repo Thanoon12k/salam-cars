@@ -9,7 +9,7 @@ void main(float4 t0:TEXCOORD0, float4 t1:TEXCOORD1, float4 t2:TEXCOORD2, float4 
 #endif
   uniform float3 uSun, uniform float3 uSunC, uniform float3 uGnd, uniform float4 uP /* exposure, saturation, sky gain */, uniform float4 uRot, uniform float3 uDust, out float4 oC:COLOR) {
   float4 al = tex2D(sA, t0.xy);
-#if defined(EMU) && !defined(CUTOUT)      // test builds only: the software graphics driver used for our emulator pictures drops pixels at triangle edges without a discard
+#ifndef CUTOUT      // never true, but without a discard the software driver behind our emulator pictures drops pixels at triangle edges; the same program ships, so that what was looked at is what runs
   if (t2.w < -1) discard;
 #endif
 #ifdef CUTOUT

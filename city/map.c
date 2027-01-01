@@ -79,7 +79,7 @@ enum { M_BRICK, M_PLA, M_PLB, M_PLC, M_LIME, M_CLAY, M_ADOBE, M_CONC, M_RED, M_R
 static const char *bname[NB] = {"brick", "plaster", "plaster2", "c_flatw", "c_lime", "c_clay", "c_adobe", "concrete", "redbrick", "roof", "c_tin", "c_tile", "shutter", "c_wood", "c_win", "c_lit", "c_flat", "c_metal", "c_sign", "fabric", "c_walk", "c_road", "c_yard", "c_hill", "lampglow"};
 static const float buv[NB] = {.95f, .34f, .34f, .34f, .4f, .4f, .9f, .34f, .9f, .3f, .5f, .8f, .4f, .5f, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1};
 static Mtl *bm[NB], *mwater; static MB bk[NB];
-#define MAXCH 20
+#define MAXCH 90
 typedef struct { int n; Mesh m[MAXCH]; unsigned char mt[MAXCH]; float cx, cz; int i0, i1; } Chunk;
 static Chunk chunks[NC * NR + 9]; static int nchunk; static Mesh water; static Inst inst[5200]; static int ninst; static v3 lamps[900]; static int nlamps;
 static void put(const char *m, float x, float z, float ry, float s, float far) { Inst *i; if (ninst >= 5200) return; i = &inst[ninst++]; i->model = m; i->x = x; i->z = z; i->y = ground(x, z, 0); i->ry = ry; i->s = s; i->far = far; i->tint = ~0u; }
@@ -308,7 +308,15 @@ static void block(int c, int r) {
     if (rf() < .7f) { float x = x1 - 6 - rf() * 10, z = z1 + (s > 0 ? 2.02f : -3), q = X + l + (BP - rr - l) * .75f; if (s > 5 && fabsf(x + .75f - q) < 1.2f) x = q - 2.2f;      /* the bin stands at the kerb, clear of the lamp and of the walkers' way */
         fbox(M_METAL, &(Fr){V(x, .14f, z), V(1, 0, 0), V(0, 0, 1)}, 0, .12f, -.4f, 1.5f, 1.15f, .4f, 0xFF3E6A50); fbox(M_METAL, &(Fr){V(x, .14f, z), V(1, 0, 0), V(0, 0, 1)}, -.05f, 1.15f, -.45f, 1.55f, 1.22f, .45f, 0xFF2E5040); solid(x, z - .4f, x + 1.5f, z + .4f, 0, 1.2f); }
 }
-static void flush(Chunk *k, float cx, float cz) { int i; k->n = 0; k->cx = cx; k->cz = cz; for (i = 0; i < NB; i++) { if (bk[i].ni && k->n < MAXCH) { if (bk[i].nv > 64000) fprintf(stderr, "block mesh %d too large\n", i); k->mt[k->n] = i; k->m[k->n++] = mb_mesh(&bk[i]); } mb_reset(&bk[i]); } }
+/* a mesh with many triangles goes into 4 or 16 smaller ones by place: what is hidden, outside the picture or outside the near shadow map can then be left out piece by piece */
+static MB cut_; static void pieces(Chunk *k, int m, int room) {
+    static int as[65536]; MB *b = &bk[m]; int n = b->ni > 24000 ? 4 : b->ni > 6000 ? 2 : 1, c, i, e; float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+    if (k->n + n * n > room) n = 1; if (n < 2) { k->mt[k->n] = m; k->m[k->n++] = mb_mesh(b); return; } if (!cut_.v) mb_init(&cut_, 60000, 150000);
+    for (i = 0; i < b->nv; i++) { const float *p = b->v[i].p; x0 = fminf(x0, p[0]); x1 = fmaxf(x1, p[0]); z0 = fminf(z0, p[2]); z1 = fmaxf(z1, p[2]); } x1 = n * .9999f / fmaxf(.01f, x1 - x0); z1 = n * .9999f / fmaxf(.01f, z1 - z0);
+    for (c = 0; c < n * n; c++) { mb_reset(&cut_); memset(as, 255, b->nv * sizeof *as); for (i = 0; i + 2 < b->ni; i += 3) { const uint16_t *q = &b->i[i]; const float *p = b->v[q[0]].p, *r = b->v[q[1]].p, *s = b->v[q[2]].p; if ((int)(((p[0] + r[0] + s[0]) / 3 - x0) * x1) + n * (int)(((p[2] + r[2] + s[2]) / 3 - z0) * z1) != c) continue; for (e = 0; e < 3; e++) { int v = q[e]; if (as[v] < 0) { as[v] = cut_.nv; cut_.v[cut_.nv++] = b->v[v]; } cut_.i[cut_.ni++] = as[v]; } }
+        if (cut_.ni) { k->mt[k->n] = m; k->m[k->n++] = mb_mesh(&cut_); } }
+}
+static void flush(Chunk *k, float cx, float cz) { int i; k->n = 0; k->cx = cx; k->cz = cz; for (i = 0; i < NB; i++) { if (bk[i].ni && k->n < MAXCH) { if (bk[i].nv > 64000) fprintf(stderr, "block mesh %d too large\n", i); pieces(k, i, MAXCH - (NB - i)); } mb_reset(&bk[i]); } }
 void map_init(void) {
     int c, r, i; Mtl *m;
     r_mtl_def("c_wood", "planks", 1, .8f, 0, 1.6f, 2.05f, 2.6f); r_mtl_def("c_flatw", "plaster", 1, 1, 0, .96f, .92f, .86f); r_mtl_def("c_lime", "lime", 1, 1, 0, 1, 1, 1); r_mtl_def("c_clay", "clay", 1, 1, 0, 1, 1, 1); r_mtl_def("c_adobe", "adobe", 1, 1, 0, 1, 1, 1); r_mtl_def("c_tin", "tin", 1, .7f, 0, 1, 1, 1); r_mtl_def("c_tile", "btile", 1, .7f, 0, 1, 1, 1); r_mtl_def("c_walk", "sidewalk", 1, 1, 0, 1, 1, 1); r_mtl_def("c_sign", "signs", 1, .5f, 0, 1, 1, 1)->bump = 0;
@@ -321,7 +329,7 @@ void map_init(void) {
         for (j = 0; j < 90; j++) { float a = rf(), d = 14 + rf() * 120, x = i < 2 ? -60 + a * (CW + 120) : i == 2 ? -d : CW + d, z = i == 0 ? -d : i == 1 ? CD + d : a * CD; if (x > RIVER * BP - 4 && x < (RIVER + 1) * BP + 4) continue; put(d > 60 ? "palm_lo" : j % 3 ? "palm1" : "palm3", x, z, rf() * 6, .85f + rf() * .3f, 420); if (d < 60) solid(x - .26f, z - .26f, x + .26f, z + .26f, 0, 5); } flush(k, CW / 2, CD / 2); k->i1 = ninst; }
     for (i = 0; i < 2; i++) { float x0 = -150, z0 = -150; if (i == 0) { solid(x0, -62, CW + 150, -58, -9, 30); solid(x0, CD + 58, CW + 150, CD + 62, -9, 30); } else { solid(-62, z0, -58, CD + 150, -9, 30); solid(CW + 58, z0, CW + 62, CD + 150, -9, 30); } }
     { MB b; mb_init(&b, 4, 6); mb_quad(&b, V(RIVER * BP + 8, WATER_Y, CD + 120), V((RIVER + 1) * BP - 8, WATER_Y, CD + 120), V((RIVER + 1) * BP - 8, WATER_Y, -120), V(RIVER * BP + 8, WATER_Y, -120), 0, 0, 1, 1, 0xFF46584E); water = mb_mesh(&b); mb_free(&b); }
-    for (i = 0; i < NB; i++) mb_free(&bk[i]); for (i = 0; i < ninst; i++) r_model(inst[i].model); fprintf(stderr, "map: %d walls, %d props, %d lamps\n", nbox, ninst, nlamps);
+    for (i = 0; i < NB; i++) mb_free(&bk[i]); mb_free(&cut_); for (i = 0; i < ninst; i++) r_model(inst[i].model); fprintf(stderr, "map: %d walls, %d props, %d lamps\n", nbox, ninst, nlamps);
 }
 void map_draw(v3 eye, float far, float night, float t) {
     int i, j; M4 id = m_ident(); Mtl *lit = r_mtl("c_lit"), *gl = r_mtl("lampglow"), *sg = r_mtl("c_sign"); (void)t; sg->flags = night > .35f ? MF_EMIT : 0; sg->tint[0] = sg->tint[1] = sg->tint[2] = night > .35f ? .26f * night : 1; if (night > .35f) { lit->flags = MF_EMIT; lit->tint[0] = .34f * night; lit->tint[1] = .23f * night; lit->tint[2] = .11f * night; gl->flags = MF_EMIT; } else { lit->flags = 0; lit->tint[0] = .05f; lit->tint[1] = .06f; lit->tint[2] = .065f; gl->flags = 0; }

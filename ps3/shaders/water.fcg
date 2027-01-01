@@ -1,8 +1,6 @@
 #include "common.cgh"
 void main(float4 t0:TEXCOORD0, float4 t2:TEXCOORD2, float4 t3:TEXCOORD3, float4 t4:TEXCOORD4, float4 t5:TEXCOORD5, float4 t6:TEXCOORD6, float4 t7:TEXCOORD7, uniform sampler2D sN:TEXUNIT1, uniform sampler2D sS:TEXUNIT2, uniform sampler2D sE:TEXUNIT3, uniform float3 uSun, uniform float3 uSunC, uniform float4 uP, uniform float4 uRot, uniform float4 uW, out float4 oC:COLOR) {
-#ifdef EMU
-  if (t2.w < -1) discard;
-#endif
+  if (t2.w < -1) discard;      // see lit.fcg
   float3 v = normalize(float3(t2.xyz)); float2 p = t0.xy; float2 q = (tex2D(sN, p * .11 + uW.xy).ag + tex2D(sN, p * .27 - uW.yx * 1.7).ag + tex2D(sN, p * .053 + uW.zw).ag) * .667 - 1; q *= float(.22 / (1 + dot(t2.xyz, t2.xyz) * .00012)); float3 n = normalize(float3(q.x, 1, q.y));
   float s = shadow4(t3, t4, sS); float nv = 1 - saturate(dot(n, v)); float fr = nv * nv; fr = .02 + .98 * fr * fr * nv; float3 r = reflect(-v, n); r.y = abs(r.y); float3 e = envdec(tex2Dlod(sE, float4(envuv(r, uRot), 0, .8)).rgb) * uP.z; float3 h = normalize(v + uSun);
   float3 c = t6.rgb * (t5.rgb + uSunC * (s * .35)) * (1 - fr) + e * (fr * (.75 + .25 * s)) + uSunC * (s * min(pow(saturate(dot(n, h)), 700) * 6, 10)); oC = float4(outc(c * float(t2.w) + t7.rgb, uP), 1); }
