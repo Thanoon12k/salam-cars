@@ -196,7 +196,7 @@ void draw_world(const View *v, int focus) {
 /* parked car with its owner next to it, on the road of the first stage */
 static void stand(int c, int who, float x, float z, float ry, float t, const char *clip, float ox, float oz, float face) {
     float wx[2], wy[2], wa[2] = {.4f, 1.1f}; M4 m = m_mul(m_trans(x, terrain(x) + (vis[c].zr == 0 ? 0 : 0), z), m_roty(ry)), h; rest_pose(c, wx, wy); if (vis[c].zr == 0) m = m_mul(m, m_rotx(-.16f)); car3(c, who, &m, wx, wy, wa, .5f, 0, 0, 1, 0, 0);
-    h = m_mul(m_trans(x + ox, terrain(x + ox) + .0f, z + oz), m_roty(face)); hero(who, clip, t, 1, &h, 1);
+    h = m_mul(m_trans(x + ox, my(x + ox, z + oz), z + oz), m_roty(face));      /* on the drawn ground: beside the ruts it lies lower */ hero(who, clip, t, 1, &h, 1);
 }
 void draw_garage(int c, int who, float x, float y, float w, float h, float t) {
     View3 q; int st = stage; static float turn; float a = -.75f + sinf(t * .35f) * .35f, D = c == 5 || c == 2 ? 8.2f : 7.4f; (void)turn; if (st != 0) sim_start(0, MODE_SOLO, 1);
