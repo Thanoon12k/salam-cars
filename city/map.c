@@ -168,11 +168,14 @@ static void goods(const Fr *f, char kind, float a0, float a1, float y, int s) {
     turn_a = 0; turn_w = 2 * PI;
 }
 /* the shop fronts along one wall */
+#define MAXSHELF 1200
+Shelf shelf[MAXSHELF]; int nshelf;
 static void fronts(const Fr *f, float w, int fl, int sg, float gh, float fh) {
     int n = (int)(w / 5.2f), i, k, j; float sw; if (n < 1) n = 1; sw = w / n;
     for (i = 0; i < n; i++) {
         float a = i * sw, y1 = 2.75f; int open = rf() < .72f, id = shop_id(sg + i * 7), hs = (int)(f->o.x * 7 + f->o.z * 131) + i * 517; char kd = shopkind[id]; float s0 = a + .46f, s1 = a + sw - 1.55f, dx = a + sw - 1.36f; uint32_t aw[] = {0xFF884236, 0xFF3C6559, 0xFF3E546E, 0xFFAE8B47}, ac = aw[(int)(rf() * 3.99f)];
         fbox(M_CONC, f, a, 0, -.12f, a + .3f, gh - .1f, 0, 0xFFCFC6B4); sign(f, a + .35f, a + sw - .1f, y1 + .1f, y1 + .1f + (sw - .45f) / 8 * 1.05f, -.17f, id); fbox(M_FLAT, f, a + .32f, y1 + .06f, -.16f, a + sw - .07f, y1 + .14f + (sw - .45f) / 8 * 1.05f, 0, 0xFF2E3034);
+        if (open && nshelf < MAXSHELF && s1 - s0 > 1) { Shelf *q = &shelf[nshelf++]; v3 p = P3(f, (s0 + s1) / 2, 0, -.82f); q->x = p.x; q->z = p.z; q->ux = f->u.x; q->uz = f->u.z; q->half = (s1 - s0) / 2 - .25f; q->face = atan2f(f->n.z, -f->n.x); }
         if (open) { wall(M_FLAT, f, a + .3f, a + sw, 0, y1, -.006f, 0xFF2A2622); wall(M_LIT, f, a + .5f, a + sw - .2f, 1.9f, y1 - .15f, -.02f, 0xFFFFE2B0); fbox(M_WOOD, f, s0 - .06f, 0, -.35f, s1 + .06f, .35f, 0, 0xFF8A6A4A); fbox(M_WOOD, f, s0 - .06f, .35f, -.37f, s0 - .01f, 2.16f, 0, 0xFFA87C4C); fbox(M_WOOD, f, s1 + .01f, .35f, -.37f, s1 + .06f, 2.16f, 0, 0xFFA87C4C); fsolid(f, s0 - .06f, -.36f, s1 + .06f, 0, 0, 2.2f);
             for (j = 0; j < 3; j++) { fbox(M_WOOD, f, s0 - .01f, .35f + j * .62f, -.37f, s1 + .01f, .40f + j * .62f, 0, 0xFFB08050); goods(f, kd, s0 + .02f, s1 - .02f, .40f + j * .62f, hs + j * 1009); for (k = 0; k < 4; k++) { float c0 = s0 + (k + .3f + .4f * hf(hs + k, j)) * (s1 - s0) / 4; wall(M_METAL, f, c0, c0 + .13f, .345f + j * .62f, .425f + j * .62f, -.378f, k & 1 ? 0xFFF0E9D6 : 0xFFE2C24A); } } seed_ += 42;
             { uint32_t dc[] = {0xFF7A4B2A, 0xFF2F6B5E, 0xFF35567E, 0xFF8A3A2C}, d0 = dc[hash2(hs, 3) & 3]; fbox(M_WOOD, f, dx, 0, -.09f, dx + 1.1f, 2.32f, 0, shade(d0, .8f)); wall(M_LIT, f, dx + .13f, dx + .97f, .82f, 2.18f, -.10f, 0xFFFFE2B0); wall(M_WOOD, f, dx + .13f, dx + .97f, .12f, .70f, -.10f, d0); fbox(M_WOOD, f, dx + .53f, .82f, -.12f, dx + .57f, 2.18f, -.09f, d0); fbox(M_WOOD, f, dx + .13f, 1.68f, -.12f, dx + .97f, 1.72f, -.09f, d0); fbox(M_METAL, f, dx + .95f, .95f, -.16f, dx + 1.0f, 1.15f, -.09f, 0xFFC9A45A); wall(M_METAL, f, dx + .22f, dx + .48f, 1.80f, 1.94f, -.125f, 0xFFE6DFCE); fbox(M_CONC, f, dx - .06f, 0, -.38f, dx + 1.16f, .07f, 0, 0xFFCFC6B4); }

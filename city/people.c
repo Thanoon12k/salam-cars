@@ -12,10 +12,21 @@ static const char *PM[] = {"man1", "man2", "woman1", "woman2", "worker", "cook",
 void focus_point(int i, float *x, float *z, float *vx, float *vz) { *x = hero[i].x; *z = hero[i].z; *vx = hero[i].at.x - hero[i].eye.x; *vz = hero[i].at.z - hero[i].eye.z; { float l = sqrtf(*vx * *vx + *vz * *vz) + 1e-5f; *vx /= l; *vz /= l; } }
 static int cell_ok(int c, int r) { return c >= 0 && r >= 0 && c < NC && r < NR && city_map[r][c] != '~' && city_map[r][c] != 'D' && city_map[r][c] != 'F'; }
 static int market(float x, float z) { int c = (int)floorf(x / BP), r = (int)floorf(z / BP); return cell_ok(c, r) && (city_map[r][c] == 'K' || city_map[r][c] == 'M'); }
+/* a free place before the goods of an open shop near a player; gives the block and the side of it where the walk goes on afterwards */
+static int at_shop(v3 *o, float far, int *c, int *r, int *k, float *face) {
+    int t, j; for (t = 0; t < 40 && nshelf; t++) {
+        const Shelf *s = &shelf[rand() % nshelf]; float u = (frnd() * 2 - 1) * s->half, x = s->x + s->ux * u, z = s->z + s->uz * u, a = x, b = z, best = 1e9f; for (j = 0; j < nplay; j++) if (hypotf(x - hero[j].x, z - hero[j].z) < far) break;
+        if (j == nplay || box_push(&a, &b, .27f, .14f)) continue; for (j = 0; j < MAXP; j++) if (ped[j].on && hypotf(ped[j].x - x, ped[j].z - z) < .9f) break; if (j < MAXP) continue;
+        *c = (int)floorf(x / BP); *r = (int)floorf(z / BP); if (!cell_ok(*c, *r)) continue;
+        for (j = 0; j < 4; j++) { v3 p = walk_corner(*c, *r, j), q = walk_corner(*c, *r, (j + 1) & 3); float d = fabsf(p.x - q.x) < fabsf(p.z - q.z) ? fabsf(x - p.x) : fabsf(z - p.z); if (d < best) best = d, *k = j; }
+        *o = V(x, .14f, z); *face = s->face; return 1;
+    } return 0;
+}
 static void ped_new(Ped *p, int fresh) {      /* fresh: the quarter is still empty, so people may also start in view */
-    int t; for (t = 0; t < 14; t++) { float px, pz, vx, vz; int c, r, k, q, near = 0; v3 a, b, o; focus_point((int)(frnd() * (nplay - .01f)), &px, &pz, &vx, &vz); c = (int)floorf((px + (frnd() - .5f) * 170) / BP); r = (int)floorf((pz + (frnd() - .5f) * 170) / BP); if (!cell_ok(c, r) || (market(px, pz) && !market((c + .5f) * BP, (r + .5f) * BP) && rand() % 3)) continue; k = rand() & 3; a = walk_corner(c, r, k); b = walk_corner(c, r, (k + 1) & 3); o = vadd(a, vmul(vsub(b, a), frnd()));
+    int t, mk; for (t = 0; t < 30; t++) { float px, pz, vx, vz; int c, r, k, q, near = 0, shop = 0; float face = 0; v3 a, b, o; focus_point((int)(frnd() * (nplay - .01f)), &px, &pz, &vx, &vz); c = (int)floorf((px + (frnd() - .5f) * 170) / BP); r = (int)floorf((pz + (frnd() - .5f) * 170) / BP); mk = market(px, pz) && day_t > 6.5f && day_t < 22; if (!cell_ok(c, r) || (mk && !market((c + .5f) * BP, (r + .5f) * BP) && rand() % 3)) continue; k = rand() & 3; a = walk_corner(c, r, k); b = walk_corner(c, r, (k + 1) & 3); o = vadd(a, vmul(vsub(b, a), frnd())); if (mk && rand() % 5 < 3) shop = at_shop(&o, fresh ? 58 : 95, &c, &r, &k, &face);
+        if (mk && t < 26) { int see = 0; for (q = 0; q < nplay; q++) see |= hypotf(o.x - hero[q].x, o.z - hero[q].z) < (fresh ? 58 : 95) && cam_clear(V(hero[q].x, 1.7f, hero[q].z), V(o.x, 1.6f, o.z)) >= 1; if (!see && rand() % 6) continue; }      /* in the market most are in the street where the players are */
         for (q = 0; q < nplay; q++) { float d; focus_point(q, &px, &pz, &vx, &vz); d = hypotf(o.x - px, o.z - pz); if (d < (fresh ? 7 : 24) || (!fresh && d < 75 && (o.x - px) * vx + (o.z - pz) * vz > d * .4f && cam_clear(hero[q].eye, V(o.x, 1.6f, o.z)) >= 1)) near = 1;      /* not before the eyes of a player; behind a house is fine */ if (d > 110) near |= 2; } if (near & 1) continue;
-        memset(p, 0, sizeof *p); p->on = 1; { static const int K[] = {0, 1, 2, 3, 0, 1, 4, 0, 1, 2, 3, 5, 0, 1, 4, 6}; p->kind = K[rand() & 15]; } p->c = c; p->r = r; p->dir = rand() & 1 ? 1 : 3; p->k = p->dir == 1 ? k : (k + 1) & 3; p->x = o.x; p->z = o.z; p->y = .14f; p->v = 1.15f + frnd() * .4f; p->ph = frnd(); p->phase = frnd() * 9; p->best = 1e9f; return; }
+        memset(p, 0, sizeof *p); p->on = 1; { static const int K[] = {0, 1, 2, 3, 0, 1, 4, 0, 1, 2, 3, 5, 0, 1, 4, 6}; p->kind = K[rand() & 15]; } p->c = c; p->r = r; p->dir = rand() & 1 ? 1 : 3; p->k = p->dir == 1 ? k : (k + 1) & 3; p->x = o.x; p->z = o.z; p->y = .14f; p->v = 1.15f + frnd() * .4f; p->ph = frnd(); p->phase = frnd() * 9; p->best = 1e9f; if (shop) p->rest = 20 + frnd() * 60, p->face = p->ry = face, p->y = o.y; return; }
 }
 static v3 ped_goal(const Ped *p) { return walk_corner(p->c, p->r, (p->k + p->dir) & 3); }
 #define WOMAN(p) ((p)->kind == 2 || (p)->kind == 3)
@@ -30,7 +41,7 @@ static float past(Ped *p, float w, float d) {
     static const float A[] = {0, .4f, .75f, 1.1f, 1.45f, 1.9f}; int i, k; if (!p->side) p->side = 1; for (i = 0; i < 6; i++) for (k = 0; k < (i ? 2 : 1); k++) { float t = w + A[i] * (k ? -p->side : p->side), c = cosf(t), s = -sinf(t); int sf = 0; if (!clear_(p->x + c * .4f, p->z + s * .4f, p->y) || (d > .9f && !clear_(p->x + c * .9f, p->z + s * .9f, p->y))) continue; if (i) { ground(p->x + c, p->z + s, &sf); if (sf == SF_ASPHALT && i < 5 && !k) continue; } if (k) p->side = -p->side; return t; } return w + 2.6f;
 }
 void ped_tick(float dt) {
-    int i, j, want = 26, on = 0; static int fresh; for (i = 0; i < MAXP; i++) on += ped[i].on; if (on < 3) fresh = 1; else if (on > 18) fresh = 0; if (day_t < 6 || day_t > 22) want = 10; if (nplay > 1) want += 6;
+    int i, j, want = 26, on = 0; static int fresh; for (i = 0; i < MAXP; i++) on += ped[i].on; if (on < 3) fresh = 1; if (day_t < 6 || day_t > 22) want = 10; if (nplay > 1) want += 6; else if (market(hero[0].x, hero[0].z)) want += 4; if (on > want - 5) fresh = 0;
     for (i = 0; i < MAXP; i++) {
         Ped *p = &ped[i]; float m = 1e9f, dx, dz, d; v3 g; if (!p->on) { if (i < want && (fresh || frnd() < dt * 4)) ped_new(p, fresh); continue; }
         for (j = 0; j < nplay; j++) m = fminf(m, hypotf(p->x - hero[j].x, p->z - hero[j].z)); if (m > 125 || (i >= want && m > 60)) { p->on = 0; continue; }

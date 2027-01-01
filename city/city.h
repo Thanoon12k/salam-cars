@@ -34,6 +34,8 @@ float hwv(int c, int r), hwh(int r, int c);            /* half width of a road p
 float ground(float x, float z, int *surf);
 v3 ground_n(float x, float z);
 int boxes_near(float x, float z, float rad, const Box **out, int max);
+typedef struct { float x, z, ux, uz, half, face; } Shelf;      /* where a customer stands before an open shop: middle, direction along it, room to each side */
+extern Shelf shelf[]; extern int nshelf;
 float cam_clear(v3 a, v3 b);                            /* 0..1 along a-b until a wall */
 void map_draw(v3 eye, float far, float night, float t);
 const Place *place(const char *id); extern const Place places[]; extern const int nplaces;
