@@ -167,9 +167,9 @@ static void draw_carsel(void) {
             if (u == 0) g_text(tc, ry + rh / 2, 26, ready[i] ? GOOD : tc2, A_CENTER, ready[i] ? "جاهز! ننتظر الثاني..." : "يلا نطلع!");
             else { int l = upg[c][u - 1]; float ly = np == 1 ? ry + 22 : ry + rh / 2, by = np == 1 ? ry + 46 : ry + rh / 2 - 7, bx = np == 1 ? rx + rw - 14 : rx + rw - 176, bw = np == 1 ? 34 : 22; g_text(rx + rw - 14, ly, 24, tc2, A_RIGHT, upg_name[u - 1]); for (k = 0; k < MAXLVL; k++) g_rrect(bx - (k + 1) * bw + 4, by, bw - 5, 14, 4, k < l ? hot ? RGB(40, 92, 60) : GOOD : hot ? RGB(196, 146, 52) : RGB(62, 78, 86)); if (l < MAXLVL) num(b, sizeof b, upcost(c, u - 1)); else snprintf(b, sizeof b, "كامل"); g_text(rx + 14, ly, 24, hot ? INK : l < MAXLVL && money < upcost(c, u - 1) ? BAD : GOLD, A_LEFT, b); }
         } else { float ry = ty + (np == 1 ? 190 : 110); g_rrect(tc - 150, ry, 300, 60, 14, money >= d->price ? GOOD : RGB(150, 160, 164)); g_text(tc, ry + 30, 28, INK, A_CENTER, "\x01 اشتري"); }
-        if (np > 1) hintat(x + w / 2, 662, "\x0f \x10 السيارة  \x0d \x0e التطوير  \x01 اختيار  \x02 رجوع");
+        if (np > 1) hintat(x + w / 2, 662, own ? "\x0f \x10 السيارة  \x0d \x0e التطوير  \x01 اختيار  \x02 رجوع" : "\x0f \x10 السيارة  \x01 اشتري  \x02 رجوع");
     }
-    g_btn_player = 0; if (np == 1) hint(garage ? "\x0f \x10 السيارة   \x0d \x0e القطعة   \x04 تبديل البطل   \x01 تطوير   \x02 رجوع" : "\x0f \x10 السيارة   \x0d \x0e التطوير   \x04 تبديل البطل   \x01 اختيار   \x02 رجوع"); else if (toastt > 0) { float w = g_textw(toast, 28); g_rrect(640 - w / 2 - 26, 84, w + 52, 46, 14, GOLD); g_text(640, 107, 28, INK, A_CENTER, toast); }
+    g_btn_player = 0; if (np == 1) hint(!(own_car >> cur[0] & 1) ? "\x0f \x10 السيارة   \x04 تبديل البطل   \x01 اشتري   \x02 رجوع" : garage ? "\x0f \x10 السيارة   \x0d \x0e القطعة   \x04 تبديل البطل   \x01 تطوير   \x02 رجوع" : "\x0f \x10 السيارة   \x0d \x0e التطوير   \x04 تبديل البطل   \x01 اختيار   \x02 رجوع"); else if (toastt > 0) { float w = g_textw(toast, 28); g_rrect(640 - w / 2 - 26, 84, w + 52, 46, 14, GOLD); g_text(640, 107, 28, INK, A_CENTER, toast); }
 }
 void game_loading(void) { g_begin(); g_rect(-400, -400, 2080, 1520, INK); g_text(640, 330, 72, WH, A_CENTER, "سلام وأحمد"); g_text(640, 404, 36, GOLD, A_CENTER, "دا نسخن المكاين..."); }
 void game_draw(void) {

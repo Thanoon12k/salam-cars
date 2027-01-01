@@ -263,7 +263,12 @@ static void text(float x, float y, float size, uint32_t c, uint32_t oc, int alig
     if (align == A_CENTER) x -= w * .5f; else if (align == A_RIGHT) x -= w;
     float px = x * g_s + g_ox, py = (y + size * .24f) * g_s + g_oy;
     if (oc) { float gr = size * .075f * g_s; if (gr > font_spread * sc * .85f) gr = font_spread * sc * .85f; draw_glyphs(0, 0, 0, px, py, sc, oc, gr); draw_glyphs(0, 0, 0, px, py + size * .05f * g_s, sc, oc, gr); }
-    draw_glyphs(0, 0, 0, px, py, sc, c, 0);
+    int al = (int)(c >> 24), mw = (int)(w * g_s + 2 * size * g_s) + 4, mh = (int)(size * g_s * 2.2f) + 4; static uint8_t *soft; static int softn;
+    if (al < 255 && !oc && mw * mh > softn) { uint8_t *q = realloc(soft, mw * mh); if (q) soft = q, softn = mw * mh; }
+    if (al < 255 && !oc && mw * mh <= softn) {      /* see-through: the whole word first, then its colour, or the joints of the letters show twice */
+        int ox = (int)floorf(px - size * g_s), oy = (int)floorf(py - size * g_s * 1.5f), X, Y; al += al >> 7; memset(soft, 0, mw * mh); draw_glyphs(soft, mw, mh, px - ox, py - oy, sc, 0xFFFFFFFF, 0);
+        for (Y = 0; Y < mh; Y++) if (Y + oy >= cy0 && Y + oy < cy1) { uint32_t *d = fb + (Y + oy) * fb_stride; const uint8_t *m = soft + Y * mw; for (X = 0; X < mw; X++) if (m[X] && X + ox >= cx0 && X + ox < cx1) { int k = m[X] * al >> 8; d[X + ox] = blend(d[X + ox], c & 0xFFFFFF, k); } }
+    } else draw_glyphs(0, 0, 0, px, py, sc, c, 0);
     for (i = 0; i < npg; i++) if (pg[i].g < 0) g_button(x + pg[i].x * size, y, size, pg[i].btn);
 }
 void g_text(float x, float y, float size, uint32_t c, int al, const char *s) { text(x, y, size, c, 0, al, s); }
