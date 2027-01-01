@@ -11,6 +11,7 @@
 #include <sysutil/video.h>
 #include <sysutil/sysutil.h>
 #include "../common/r3d.h"
+#include "../common/plat.h"
 #define W 1280
 #define H 720
 #define SHW 2048
@@ -188,11 +189,27 @@ static void new_list(void) {
     rsxSetWriteCommandLabel(ctx, LABEL + 1, ++left_val); if (lastlist >= 0 && lastlist != fidx) left_at[lastlist] = left_val; lastlist = fidx;
 }
 static int list_full(void) { return ctx->current + 8192 > ctx->end; }
+/* ---- size of the 3D picture ----
+   Keeps the game at 30 pictures a second or more: when half a second was slower than that, the 3D picture gets a step smaller (writing and maps are another layer and stay sharp).
+   It grows again at once when the machine runs at 60, otherwise as a trial after a quiet time that doubles with every trial that failed. */
+static const short SIZE_[4][2] = {{1280, 720}, {1152, 648}, {1024, 576}, {896, 504}}; static int step_, fixed_ = -1;
+static void pace(void) {
+    static double last, sum, quiet, since, hold = 8; static int n, up; double now = plat_time(), d = now - last; last = now;
+#ifdef EMU
+    if (fixed_ == -1) { char fn[300]; FILE *f; snprintf(fn, sizeof fn, "/dev_hdd0/game/%s/USRDIR/step.txt", game_id); fixed_ = -2; if ((f = fopen(fn, "rb"))) { int c = fgetc(f); if (c >= '0' && c <= '3') fixed_ = c - '0'; fclose(f); } }      /* test builds: a size to look at */
+#endif
+    if (fixed_ >= 0) step_ = fixed_; else if (d > 0 && d < .25) {      /* longer: loading, or the console's own menu */
+        sum += d; since += d; if (++n >= 15) { double a = sum / n; n = 0; sum = 0;
+            if (a > .036) { quiet = 0; if (step_ < 3) { step_++; if (up && since < 3) hold = hold < 60 ? hold * 2 : 120; } up = 0; }
+            else { quiet += a * 15; if (step_ && (a < .020 || quiet > hold)) { step_--; quiet = since = 0; up = 1; } if (a < .020 || (up && since > 6)) hold = 8, up = 0; } }
+    }
+    r_w = SIZE_[step_][0]; r_h = SIZE_[step_][1];
+}
 void gpu_frame_begin(int w, int h) {
-    int i; (void)w; (void)h; wait_label(frame_label[fidx]); new_list(); frameno++; free_late(); dynused = 0; first_view = 1; curv = curf = -1; lastvb = lastvb2 = ~0u; for (i = 0; i < 8; i++) bound[i] = -1;
+    int i; (void)w; (void)h; wait_label(frame_label[fidx]); pace(); new_list(); frameno++; free_late(); dynused = 0; first_view = 1; curv = curf = -1; lastvb = lastvb2 = ~0u; for (i = 0; i < 8; i++) bound[i] = -1;
     rsxInvalidateVertexCache(ctx); rsxInvalidateTextureCache(ctx, GCM_INVALIDATE_TEXTURE); rsxSetDepthFunc(ctx, GCM_LEQUAL); rsxSetFrontFace(ctx, GCM_FRONTFACE_CCW); rsxSetCullFace(ctx, GCM_CULL_BACK); rsxSetShadeModel(ctx, GCM_SHADE_MODEL_SMOOTH); rsxSetBlendEquation(ctx, GCM_FUNC_ADD, GCM_FUNC_ADD); rsxSetZMinMaxControl(ctx, GCM_TRUE, GCM_FALSE, GCM_FALSE);
     for (i = 0; i < 8; i++) rsxSetViewportClip(ctx, i, 4095, 4095); rsxSetAlphaTestEnable(ctx, GCM_FALSE); rsxSetStencilTestEnable(ctx, GCM_FALSE); rsxSetDitherEnable(ctx, GCM_TRUE); rsxSetDepthFormat(ctx, GCM_DEPTH_FORMAT_FIXED);
-    surface(coloff, 2 * W * 4, GCM_SURFACE_DIAGONAL_CENTERED_2, zoff, 2 * W * 4, W, H, 1); viewport(0, 0, W, H); rsxSetColorMask(ctx, GCM_COLOR_MASK_R | GCM_COLOR_MASK_G | GCM_COLOR_MASK_B | GCM_COLOR_MASK_A); rsxSetDepthWriteEnable(ctx, GCM_TRUE); rsxSetClearColor(ctx, 0); rsxSetClearDepthStencil(ctx, 0xFFFFFF00); rsxClearSurface(ctx, GCM_CLEAR_M);
+    surface(coloff, 2 * W * 4, GCM_SURFACE_DIAGONAL_CENTERED_2, zoff, 2 * W * 4, W, H, 1); viewport(0, 0, r_w, r_h); rsxSetColorMask(ctx, GCM_COLOR_MASK_R | GCM_COLOR_MASK_G | GCM_COLOR_MASK_B | GCM_COLOR_MASK_A); rsxSetDepthWriteEnable(ctx, GCM_TRUE); rsxSetClearColor(ctx, 0); rsxSetClearDepthStencil(ctx, 0xFFFFFF00); rsxClearSurface(ctx, GCM_CLEAR_M);
 }
 static float pl[6][4];
 static void planes(const M4 *m) { int i, k; for (i = 0; i < 6; i++) { float s = i & 1 ? -1 : 1, l; int r = i / 2; for (k = 0; k < 4; k++) pl[i][k] = m->m[k * 4 + 3] + s * m->m[k * 4 + r]; l = 1 / sqrtf(pl[i][0] * pl[i][0] + pl[i][1] * pl[i][1] + pl[i][2] * pl[i][2]); for (k = 0; k < 4; k++) pl[i][k] *= l; } }
@@ -272,10 +289,10 @@ static void check_list(void) {
 }
 #endif
 void gpu_frame_end(const uint32_t *ui, int uw, int uh) {
-    float q[12] = {0}; u32 ow = dw; int i; (void)ui; (void)uw; (void)uh; __asm__ volatile("sync");
+    float q[12] = {0}, sx = r_w / (float)W, sy = r_h / (float)H, ox = r_w < W ? .5f / (2 * W) : 0, oy = r_w < W ? .5f / H : 0; u32 ow = dw; int i; (void)ui; (void)uw; (void)uh; __asm__ volatile("sync");
     rsxSetWaitForIdle(ctx); rsxInvalidateTextureCache(ctx, GCM_INVALIDATE_TEXTURE); for (i = 0; i < 8; i++) bound[i] = -1; bind(2, 0); bind(3, 0); bind(4, 0); bind(5, 0);
     surface(doff[cur], dpitch, GCM_SURFACE_CENTER_1, zoff, 2 * W * 4, dw, dh, 1); if (dw * 9 > dh * 16 + 64) ow = dh * 16 / 9; viewport(0, 0, dw, dh); rsxSetClearColor(ctx, 0); rsxClearSurface(ctx, GCM_CLEAR_R | GCM_CLEAR_G | GCM_CLEAR_B | GCM_CLEAR_A); viewport((dw - ow) / 2, 0, ow, dh);
-    rsxSetDepthTestEnable(ctx, GCM_FALSE); rsxSetDepthWriteEnable(ctx, GCM_FALSE); rsxSetBlendEnable(ctx, GCM_FALSE); rsxSetCullFaceEnable(ctx, GCM_FALSE); usev(V_quad); vset(U_uR, q, 3); usef(F_final); bind(0, coltex); bind(1, uitex[fidx]); full_tri(); rsxSetDepthTestEnable(ctx, GCM_TRUE);
+    rsxSetDepthTestEnable(ctx, GCM_FALSE); rsxSetDepthWriteEnable(ctx, GCM_FALSE); rsxSetBlendEnable(ctx, GCM_FALSE); rsxSetCullFaceEnable(ctx, GCM_FALSE); usev(V_quad); q[0] = sx * .5f - ox; q[5] = oy - sy * .5f; q[8] = sx * .5f; q[9] = sy * .5f; vset(U_uR, q, 3); usef(F_final);      /* the part of the picture that was drawn, half a pixel inside its edge */ bind(0, coltex); bind(1, uitex[fidx]); full_tri(); rsxSetDepthTestEnable(ctx, GCM_TRUE);
     
 #ifdef EMU
     check_list();
