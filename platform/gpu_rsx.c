@@ -158,6 +158,7 @@ static void surface(u32 col, u32 cp, int aa, u32 z, u32 zp, int w, int h, int co
     s.depthFormat = GCM_SURFACE_ZETA_Z24S8; s.depthLocation = GCM_LOCATION_RSX; s.depthOffset = z; s.depthPitch = zp; s.width = w; s.height = h; rsxSetSurface(ctx, &s);
 }
 static void viewport(int x, int y, int w, int h) { float sc[4] = {w * .5f, h * -.5f, .5f, 0}, of[4] = {x + w * .5f, y + h * .5f, .5f, 0}; rsxSetViewport(ctx, x, y, w, h, 0, 1, sc, of); rsxSetScissor(ctx, x, y, w, h); }
+static double tick_ = 1 / 60.; extern volatile int plat_menu;      /* time between two pictures of the screen (an old set on the yellow cable runs at 50); the console's own menu is open */
 static int shtex_, coltex, uitex[2];
 static void wait_label(u32 v) { while ((s32)(*(vu32 *)gcmGetLabelAddress(LABEL) - v) < 0) usleep(50); }
 uint32_t *gpu_ui(void) { return uibuf[fidx]; }
@@ -168,6 +169,7 @@ int gpu_init(void *u) {
     videoGetState(0, 0, &st); videoGetResolution(st.displayMode.resolution, &vr); memset(&vc, 0, sizeof vc);
     if (videoGetResolutionAvailability(VIDEO_PRIMARY, VIDEO_RESOLUTION_720, VIDEO_ASPECT_AUTO, 0) == 1) { vc.resolution = VIDEO_RESOLUTION_720; videoGetResolution(VIDEO_RESOLUTION_720, &vr); } else vc.resolution = st.displayMode.resolution;
     vc.format = VIDEO_BUFFER_FORMAT_XRGB; vc.pitch = vr.width * 4; vc.aspect = VIDEO_ASPECT_AUTO; videoConfigure(0, &vc, NULL, 0); do { videoGetState(0, 0, &st); usleep(1000); } while (st.state == VIDEO_STATE_BUSY);
+    if (st.displayMode.refreshRates == VIDEO_REFRESH_50HZ) tick_ = 1 / 50.;
     dw = vr.width; dh = vr.height; dpitch = (dw * 4 + 63) & ~63u; gcmSetFlipMode(GCM_FLIP_VSYNC);
     for (i = 0; i < 2; i++) { q = vram(64, dh * dpitch); memset(q, 0, dh * dpitch); doff[i] = offs(q); gcmSetDisplayBuffer(i, doff[i], dpitch, dw, dh); }
     coloff = offs(vram(64, 2 * W * 4 * H)); zoff = offs(vram(64, 2 * W * 4 * ((H + 31) & ~31))); shoff = offs(vram(64, SHW * SHH * 4)); if (!shoff) return 0;
@@ -191,6 +193,7 @@ static void new_list(void) {
 static int list_full(void) { return ctx->current + 8192 > ctx->end; }
 /* ---- size of the 3D picture ----
    Keeps the game at 30 pictures a second or more: when half a second was slower than that, the 3D picture gets a step smaller (writing and maps are another layer and stay sharp).
+   One long picture among them (a file, a save) does not count; neither do pictures without a 3D view, nor those under the console's own menu.
    It grows again at once when the machine runs at 60, otherwise as a trial after a quiet time that doubles with every trial that failed. */
 static const short SIZE_[4][2] = {{1280, 720}, {1152, 648}, {1024, 576}, {896, 504}}; static int step_, fixed_ = -1;
 static void pace(void) {
@@ -198,10 +201,10 @@ static void pace(void) {
 #ifdef EMU
     if (fixed_ == -1) { char fn[300]; FILE *f; snprintf(fn, sizeof fn, "/dev_hdd0/game/%s/USRDIR/step.txt", game_id); fixed_ = -2; if ((f = fopen(fn, "rb"))) { int c = fgetc(f); if (c >= '0' && c <= '3') fixed_ = c - '0'; fclose(f); } }      /* test builds: a size to look at */
 #endif
-    if (fixed_ >= 0) step_ = fixed_; else if (d > 0 && d < .25) {      /* longer: loading, or the console's own menu */
-        sum += d; since += d; if (++n >= 15) { double a = sum / n; n = 0; sum = 0;
-            if (a > .036) { quiet = 0; if (step_ < 3) { step_++; if (up && since < 3) hold = hold < 60 ? hold * 2 : 120; } up = 0; }
-            else { quiet += a * 15; if (step_ && (a < .020 || quiet > hold)) { step_--; quiet = since = 0; up = 1; } if (a < .020 || (up && since > 6)) hold = 8, up = 0; } }
+    if (fixed_ >= 0) step_ = fixed_; else if (d > 0 && d < .25 && !first_view && !plat_menu) {      /* longer: loading */
+        sum += d < 3 * tick_ ? d : 3 * tick_; since += d; if (++n >= 15) { double a = sum / n; n = 0; sum = 0;
+            if (a > 2.16 * tick_) { quiet = 0; if (step_ < 3) { step_++; if (up && since < 3) hold = hold < 60 ? hold * 2 : 120; } up = 0; }
+            else { quiet += a * 15; if (step_ && (a < 1.2 * tick_ || quiet > hold)) { step_--; quiet = since = 0; up = 1; } if (a < 1.2 * tick_ || (up && since > 6)) hold = 8, up = 0; } }
     }
     r_w = SIZE_[step_][0]; r_h = SIZE_[step_][1];
 }
