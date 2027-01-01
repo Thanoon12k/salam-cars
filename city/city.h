@@ -62,7 +62,7 @@ int box_push(float *x, float *z, float r, float y);      /* keep a walker out of
 /* ---- people ---- */
 typedef struct { float x, y, z, ry, v, ph, vy; int car; int seat; int who; float act, cool, hurt; const char *clip; float camyaw, campit, look; v3 eye, at; int money0; float say; const char *msg; int coins; } Hero;
 extern Hero hero[2]; extern int nplay;
-typedef struct { int on, kind, c, r, k, dir; float x, y, z, ry, v, ph, down, talk, flee, phase, rest, face, turn; const char *say; int cross, chat, mate, stepping, side; } Ped;      /* chat: 1 speaks, 2 listens; mate: who with */
+typedef struct { int on, kind, c, r, k, dir; float x, y, z, ry, v, ph, down, talk, flee, phase, rest, face, turn, best, late; const char *say; int cross, chat, mate, stepping, side; } Ped;      /* chat: 1 speaks, 2 listens; mate: who with */
 #define MAXP 34
 extern Ped ped[MAXP]; void ped_tick(float dt); void ped_draw(v3 eye); void hero_tick(int i, float dt); void hero_draw(int i);
 void focus_point(int i, float *x, float *z, float *vx, float *vz);
