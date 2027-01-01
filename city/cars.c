@@ -38,7 +38,7 @@ static const float smu[] = {1, .92f, .70f, .55f, .30f, .8f}, skin[] = {.82f, .82
 /* back to the nearest road, at the first spot ahead (then behind) where no other car stands */
 void veh_to_road(Veh *v) {
     float x, z, ry, X, Z; int i, j, bad = 1; nearest_road(v->p.x == v->p.x ? v->p.x : 100, v->p.z == v->p.z ? v->p.z : 100, &x, &z, &ry); X = x; Z = z;
-    for (i = 0; i < 16 && bad; i++) { float o = i < 9 ? i * 6.f : (8 - i) * 6.f; X = x + cosf(ry) * o; Z = z - sinf(ry) * o; bad = X < 6 || Z < 6 || X > NC * BP - 6 || Z > NR * BP - 6; for (j = 0; j < MAXV; j++) if (veh[j].on && &veh[j] != v && hypotf(veh[j].p.x - X, veh[j].p.z - Z) < (vdef[veh[j].def].L + vdef[v->def].L) / 2 + 3) bad = 1; }
+    for (i = 0; i < 16 && bad; i++) { float o = i < 9 ? i * 6.f : (8 - i) * 6.f; X = x + cosf(ry) * o; Z = z - sinf(ry) * o; bad = fabsf(X - x) > 1 && (X < 6 || X > NC * BP - 6); if (fabsf(Z - z) > 1 && (Z < 6 || Z > NR * BP - 6)) bad = 1;      /* only along the way: the lanes of the outer streets lie 3 m from the edge */ for (j = 0; j < MAXV; j++) if (veh[j].on && &veh[j] != v && hypotf(veh[j].p.x - X, veh[j].p.z - Z) < (vdef[veh[j].def].L + vdef[v->def].L) / 2 + 3) bad = 1; }
     if (bad) X = x, Z = z; veh_place(v, X, Z, ry);
 }
 /* one step of the body and tyres */

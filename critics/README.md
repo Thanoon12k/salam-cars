@@ -4,7 +4,7 @@
 
 | الرقم | الناقد | الاختصاص | موقع الشغل | التقرير | القرار |
 |---|---|---|---|---|---|
-| 01 | [الفيزياء](../.claude/agents/critic-01-physics.md) | ثگل السيارة، النوابض، التزحليگ، العزم، الگلبات والتصادم | `hills/sim.c, hills/hills.h, city/ (كود السياقة)` | `reports/01-physics.md` | مرفوض. الملاحظتين تصلّحن وينتظر الجولة الخامسة |
+| 01 | [الفيزياء](../.claude/agents/critic-01-physics.md) | ثگل السيارة، النوابض، التزحليگ، العزم، الگلبات والتصادم | `hills/sim.c, hills/hills.h, city/ (كود السياقة)` | `reports/01-physics.md` | **موافق** (الجولة الخامسة) |
 | 02 | [البيئة](../.claude/agents/critic-02-environment.md) | الگاع، الشجر، البنايات، السما، الضباب، وتفاصيل المكان | `hills/draw.c, city/, tools/bake_tex.py, assets/` | `reports/02-environment.md` | قبل التلال ورفض المدينة. تصليحه تركّب وينتظر الجولة الخامسة |
 | 03 | [الضلال والإضاءة](../.claude/agents/critic-03-shadows.md) | ضل الشمس، الضل الناعم، الانعكاس، والسطوع | `platform/gpu_gl.c, platform/gpu_rsx.c, common/r3d.c` | `reports/03-shadows.md` | **موافق** (الجولة الخامسة) |
 | 04 | [الألوان](../.claude/agents/critic-04-colours.md) | تناسق الألوان وراحة العين | `common/mtl.c, tools/bake_tex.py, ألوان الواجهة` | `reports/04-colours.md` | **موافق** (الجولة الخامسة) |
