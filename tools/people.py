@@ -142,6 +142,7 @@ SIT = 3.25; LOW = .75; EYE = .12; CY = 6.02; FS = -1; GB = (5.1, 4.05); GW = (5.
 RPITCH = [(0, -8), (.06, 0), (.18, 0), (.28, 26), (.36, 52), (.55, 88), (.78, 45), (.93, -4), (1, -8)]
 CLIPS_H = [("idle", 10), ("walk", 20), ("run", 16), ("drive", 5), ("high", 5), ("ride", 5), ("sit", 1), ("cheer", 12), ("talk", 12), ("lie", 1)]
 CLIPS_P = [("idle", 6), ("walk", 16), ("run", 14), ("drive", 1), ("sit", 1), ("talk", 10), ("lie", 1)]
+CLIPS_D = CLIPS_P + [("high", 1), ("ride", 1)]      # the men who also drive lorries, three-wheelers and motorbikes
 def noise3(P, f, seed=0):
     r = np.random.default_rng(seed); o = np.zeros(len(P))
     for k in range(6): d = r.normal(size=3); d /= np.linalg.norm(d); o += np.sin(P @ d * f * r.uniform(.7, 1.5) + r.uniform(0, 6.28))
@@ -386,11 +387,11 @@ SKIN = 0xC08A66
 PEOPLE = {
  "salam": (dict(skin=0xC48F6A, hair=0x17110E, hairlen=.20, curl=.40, beard=.16, shirt=0x226E69, trousers=0x7C6E5A, shoes=0xCFC8BA, height=1.84, morph={"head-oval": .7, "universal-male-young-averagemuscle-maxweight": -.22}), CLIPS_H, .42),
  "ahmad": (dict(skin=0xB9825C, hair=0x120E0C, hairlen=.05, beard=.95, sleeve=1.45, shirt=0xA2572B, trousers=0x2B3A55, shoes=0x4A3324, sole=0x2A2420, height=1.72, belly=.8, armout=4, morph={"universal-male-young-averagemuscle-maxweight": .85, "head-square": .5, "chin-width-incr": .4}), CLIPS_H, .42),
- "man1": (dict(skin=SKIN, hair=0x1A1412, hairlen=.10, must=.9, beard=.12, collar=1, shirt=0xD9DCDD, sleeve=1.92, trousers=0x3C4048, shoes=0x1E1A18, sole=0x141210, height=1.74, morph={"universal-male-young-averagemuscle-maxweight": .3}), CLIPS_P, .15),
- "man2": (dict(skin=0xB07C58, hair=0x8E8A84, hairlen=.07, beard=.8, robe=1, collar=1, shirt=0xE4DFD2, sleeve=1.95, trousers=0xE4DFD2, shoes=0x5A3E2A, sole=0x2A2018, old=.8, height=1.70, morph={"universal-male-young-averagemuscle-maxweight": .35}), CLIPS_P, .15),
+ "man1": (dict(skin=SKIN, hair=0x1A1412, hairlen=.10, must=.9, beard=.12, collar=1, shirt=0xD9DCDD, sleeve=1.92, trousers=0x3C4048, shoes=0x1E1A18, sole=0x141210, height=1.74, morph={"universal-male-young-averagemuscle-maxweight": .3}), CLIPS_D, .15),
+ "man2": (dict(skin=0xB07C58, hair=0x8E8A84, hairlen=.07, beard=.8, robe=1, collar=1, shirt=0xE4DFD2, sleeve=1.95, trousers=0xE4DFD2, shoes=0x5A3E2A, sole=0x2A2018, old=.8, height=1.70, morph={"universal-male-young-averagemuscle-maxweight": .35}), CLIPS_D, .15),
  "woman1": (dict(female=1, skin=0xCB9A78, hair=0x1A1210, robe=1, hijab=0x1B1B1F, shirt=0x202025, sleeve=1.95, trousers=0x202025, shoes=0x1C1A1A, sole=0x141212, brow=.6, browh=.55, armout=3, height=1.64), CLIPS_P, .15),
  "woman2": (dict(female=1, skin=0xC99672, hair=0x1A1210, robe=1, hijab=0xC9B49A, shirt=0x5C6E8C, sleeve=1.95, trousers=0x5C6E8C, shoes=0x6A5240, brow=.6, browh=.55, armout=3, sole=0x2A2420, height=1.66), CLIPS_P, .15),
- "worker": (dict(skin=0xA8734F, hair=0x15100E, hairlen=.10, beard=.35, shirt=0x4C5A6B, vest=0xD8A21C, sleeve=1.9, trousers=0x4A4438, shoes=0x3A2C20, cap=0xD8A21C, peak=1, height=1.75, morph={"head-round": .8, "nose-scale-horiz-incr": .8}), CLIPS_P, .15),
+ "worker": (dict(skin=0xA8734F, hair=0x15100E, hairlen=.10, beard=.35, shirt=0x4C5A6B, vest=0xD8A21C, sleeve=1.9, trousers=0x4A4438, shoes=0x3A2C20, cap=0xD8A21C, peak=1, height=1.75, morph={"head-round": .8, "nose-scale-horiz-incr": .8}), CLIPS_D, .15),
  "police": (dict(skin=0xB98560, hair=0x15100E, hairlen=.07, must=.8, shirt=0x8FA9C4, sleeve=.66, trousers=0x1E2A40, shoes=0x121214, sole=0x0C0C0E, cap=0x1E2A40, peak=2, collar=1, height=1.79, morph={"head-square": .9, "chin-width-incr": .9, "nose-hump-incr": .9, "eyebrows-trans-down": .7}), CLIPS_P, .15),
  "cook": (dict(skin=0xBC8864, hair=0x2A2422, hairlen=.07, must=1, shirt=0xEDEBE4, sleeve=.7, trousers=0x3A3A40, shoes=0x2A2420, cap=0xF0EEE8, tall=.45, belly=.7, height=1.72, morph={"universal-male-young-averagemuscle-maxweight": .7, "head-round": 1, "l-cheek-volume-incr": .8, "r-cheek-volume-incr": .8}), CLIPS_P, .15),
 }

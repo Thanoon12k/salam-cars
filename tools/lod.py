@@ -32,6 +32,26 @@ def refit(P, T, a, X, idx):
         if r2 < 1e-12: break
         p = z + p * (r2 / rz); rz = r2
     return np.clip(x, .14, 1)
+def plates(V, F, T, mat, names):
+    """number plates are too thin to be thinned out (the white sheet falls behind its dark frame): plate and figures become single faces, a little further out"""
+    out, drop = {}, np.zeros(len(T), bool)
+    if "plate" not in names: return F, T, mat, out
+    def pieces(sel):
+        g = {}; [g.setdefault(int(v), int(v)) for v in F[sel].reshape(-1)]
+        def top(v):
+            while g[v] != v: v = g[v]
+            return v
+        for f in F[sel]: g[top(int(f[1]))] = top(int(f[0])); g[top(int(f[2]))] = top(int(f[0]))
+        r = {}; [r.setdefault(top(int(F[k][0])), []).append(k) for k in sel]; return r.values()
+    def quad(k, t, s, x):
+        q = V["p"][T[t]].reshape(-1, 3); lo, hi = q.min(0), q.max(0); c = np.zeros((4, 13)); c[:, 0] = x; c[:, 1] = [lo[1], lo[1], hi[1], hi[1]]; c[:, 2] = [hi[2], lo[2], lo[2], hi[2]] if s > 0 else [lo[2], hi[2], hi[2], lo[2]]
+        c[:, 3] = s; c[:, 6:8] = V["uv"][T[t[0], 0]]; c[:, 8:11] = V["c"][T[t[0], 0]][:3] / 255.; c[:, 12] = 1; out.setdefault(k, []).append(c); drop[t] = True
+    ip = names.index("plate"); ib = names.index("black") if "black" in names else -1; dark = [(t, V["p"][T[t]].reshape(-1, 3)) for t in pieces(np.nonzero(mat == ib)[0])] if ib >= 0 else []
+    for t in pieces(np.nonzero(mat == ip)[0]):
+        q = V["p"][T[t]].reshape(-1, 3); lo, hi = q.min(0), q.max(0); s = 1 if lo[0] + hi[0] > 0 else -1; x = (hi if s > 0 else lo)[0]; quad(ip, t, s, x + s * .006)
+        for u, d in dark:
+            if (d.min(0) > lo - [.012, 0, 0]).all() and (d.max(0) < hi + [.012, 0, 0]).all(): quad(ib, u, s, x + s * .012)
+    return F[~drop], T[~drop], mat[~drop], out
 def lod(name, ratio, out):
     V, I, P = read(name); T = I.reshape(-1, 3); mat = np.zeros(len(T), int)
     for k, (_, s, c) in enumerate(P): mat[s // 3:(s + c) // 3] = k
@@ -40,6 +60,7 @@ def lod(name, ratio, out):
     ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); s = np.sort(F, axis=1); _, first = np.unique(s, axis=0, return_index=True); un = np.zeros(len(F), bool); un[first] = True
     # a sheet with two faces (mudguards, wheel wells) keeps both: the back gets points of its own
     odd = np.array([(f[0] > f[1]) ^ (f[1] > f[2]) ^ (f[0] > f[2]) for f in F]); _, f2 = np.unique(np.column_stack([s, odd]), axis=0, return_index=True); bk = np.zeros(len(F), bool); bk[f2] = True; bk &= ~un; F = F + bk[:, None] * len(ix); ix = np.concatenate([ix, ix]); ok &= un | bk; F, T, mat = F[ok], T[ok], mat[ok]
+    F, T, mat, flat = plates(V, F, T, mat, [m[0] for m in P]) if ratio < .4 else (F, T, mat, {})
     u, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 3); ix = ix[u]
     me = bpy.data.meshes.new(name); me.from_pydata(V["p"][ix].astype(float).tolist(), [], F.tolist()); me.polygons.foreach_set("material_index", mat.astype(np.int32))
     for m in P: me.materials.append(bpy.data.materials.new(m[0]))
@@ -53,13 +74,17 @@ def lod(name, ratio, out):
     A, IB, PP, nv, ni = [], [], [], 0, 0
     for k, m in enumerate(P):
         f = np.nonzero(mt == k)[0]
+        if k in flat:
+            i = np.concatenate([np.array([0, 1, 2, 0, 2, 3]) + 4 * j for j in range(len(flat[k]))]); A.append(np.concatenate(flat[k])); IB.append(i + nv); PP.append((m[0], ni, len(i))); nv += len(A[-1]); ni += len(i)
         if not len(f): continue
         l = (f[:, None] * 3 + np.arange(3)).reshape(-1); X = p[vi[l]].astype(float); tri = np.arange(len(l)).reshape(-1, 3); T2, N = mdl.corner_normals(X, tri, 42); i = T2.reshape(-1)
         if not len(i): continue
         a = np.concatenate([X[i], N.reshape(-1, 3), u[l][i], q[l][i][:, :3], np.zeros((len(i), 1)), q[l][i][:, 3:]], 1)
         if P[k][0] not in ("glass", "lens"): _, w2 = np.unique(np.round(a[:, :6], 2 if ratio < .3 else 3), axis=0, return_inverse=True); o = V["p"][T[mat == k]].astype(float); a[:, 12] = refit(o.reshape(-1, 3), np.arange(len(o) * 3).reshape(-1, 3), V["c"][T[mat == k]][:, :, 3].reshape(-1) / 255., X[i].reshape(-1, 3, 3), w2.reshape(-1, 3))[w2.reshape(-1)]
         _, ix, inv = np.unique(np.round(a, 3), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); order = np.argsort(ix); rank = np.empty_like(order); rank[order] = np.arange(len(order))
-        A.append(a[ix[order]]); IB.append(rank[inv] + nv); PP.append((m[0], ni, len(i))); nv += len(ix); ni += len(i)
+        A.append(a[ix[order]]); IB.append(rank[inv] + nv); nv += len(ix); ni += len(i)
+        if k in flat: PP[-1] = (m[0], PP[-1][1], PP[-1][2] + len(i))
+        else: PP.append((m[0], ni - len(i), len(i)))
     A = np.concatenate(A); IB = np.concatenate(IB)
     with open(f"{mdl.OUT}/{out % name}.mdl", "wb") as f:
         f.write(b"MDL1" + struct.pack("<III", len(A), len(IB), len(PP)))

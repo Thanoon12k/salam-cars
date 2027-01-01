@@ -303,7 +303,7 @@ def road_car(name, c):
         z = -W * .55; P.raw("darkmetal", *lathe((0, sill - .035, z), "x", [(.022, L0 + .02), (.030, L0 + .02), (.030, L0 + .50), (.022, L0 + .50)], 12)); P.raw("black", *lathe((0, sill - .035, z), "x", [(.022, L0 + .02), (.020, L0 + .12), (0, L0 + .12)][::-1], 12)); P.raw("darkmetal", *cyl((L0 + .66, sill - .05, z), "x", .08, .5, 12)); P.raw("darkmetal", *tube([(L0 + .9, sill - .04, z), (L0 + 1.4, sill - .03, z * .4), (L1 - 1.2, sill - .03, z * .3)], .028, 8))
     # mirrors
     mx = rf - .16 + c.get("mirx", 0); my = interp(belt, mx) + .1
-    for s in (-1, 1): zz = w_at(mx) * cw + .05; P.raw(c.get("mirror", "paint"), *rbox((mx - .05, my - .06, s * zz), (mx + .07, my + .07, s * (zz + .17)), .035, 3)); P.raw("chrome", *rbox((mx - .054, my - .045, s * (zz + .015)), (mx - .049, my + .055, s * (zz + .155)), .0)); P.raw("trim", *tube([(mx, my - .06, s * (zz - .15)), (mx + .01, my - .02, s * (zz + .02))], .018, 6))
+    for s in (-1, 1): zz = w_at(mx) * cw + .05; P.raw(c.get("mirror", "paint"), *rbox((mx - .05, my - .06, s * zz), (mx + .07, my + .07, s * (zz + .17)), .035, 3)); P.raw("chrome", *rbox((mx - .0525, my - .032, s * (zz + .028)), (mx - .045, my + .042, s * (zz + .142)), .0)); P.raw("trim", *tube([(mx, my - .06, s * (zz - .15)), (mx + .01, my - .02, s * (zz + .02))], .018, 6))
     # interior
     fl = sill + c.get("floor", .13); P.raw("interior", *rbox((rf - .38, fl + .32, -W * .74), (rf - .12, interp(belt, rf - .3) - .01, W * .74), .05, 3)); P.raw("interior", *rbox((rb + .2, fl - .01, -W * .62), (rf - .3, fl + .04, W * .62), .01))
     x = rf - .38 - .004; y = interp(belt, rf - .4) - .10; P.raw("black", *rbox((x - .012, y - .05, -.52), (x + .02, y + .05, -.22), .01))
