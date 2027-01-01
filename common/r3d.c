@@ -45,7 +45,7 @@ void r_sky_light(float g, v3 sun, v3 al) {
     u = vadd(vadd(vmul(h[0], .282095f), vmul(h[1], .488603f)), vmul(h[6], .630784f)); G = V(al.x * (u.x + sun.x * sy), al.y * (u.y + sun.y * sy), al.z * (u.z + sun.z * sy)); d = vsub(G, r_sky.ground);
     h[0] = vadd(h[0], vmul(d, 1.7725f)); h[1] = vsub(h[1], vmul(d, 1.0233f)); r_sky.ground = G;
 }
-static void bounds(Mesh *m, const Vtx *v, int n) { float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f}; int i, k; for (i = 0; i < n; i++) for (k = 0; k < 3; k++) { if (v[i].p[k] < lo[k]) lo[k] = v[i].p[k]; if (v[i].p[k] > hi[k]) hi[k] = v[i].p[k]; } m->cx = (lo[0] + hi[0]) / 2; m->cy = (lo[1] + hi[1]) / 2; m->cz = (lo[2] + hi[2]) / 2; m->rad = .5f * sqrtf((hi[0] - lo[0]) * (hi[0] - lo[0]) + (hi[1] - lo[1]) * (hi[1] - lo[1]) + (hi[2] - lo[2]) * (hi[2] - lo[2])); }
+static void bounds(Mesh *m, const Vtx *v, int n) { float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f}; int i, k; for (i = 0; i < n; i++) for (k = 0; k < 3; k++) { if (v[i].p[k] < lo[k]) lo[k] = v[i].p[k]; if (v[i].p[k] > hi[k]) hi[k] = v[i].p[k]; } m->cx = (lo[0] + hi[0]) / 2; m->cy = (lo[1] + hi[1]) / 2; m->cz = (lo[2] + hi[2]) / 2; m->hx = (hi[0] - lo[0]) / 2; m->hy = (hi[1] - lo[1]) / 2; m->hz = (hi[2] - lo[2]) / 2; m->rad = .5f * sqrtf((hi[0] - lo[0]) * (hi[0] - lo[0]) + (hi[1] - lo[1]) * (hi[1] - lo[1]) + (hi[2] - lo[2]) * (hi[2] - lo[2])); }
 Mesh r_mesh(const Vtx *v, int nv, const uint16_t *i, int ni) { Mesh m; memset(&m, 0, sizeof m); if (nv) bounds(&m, v, nv); m.nvtx = nv; m.nidx = ni; gpu_mesh_create(&m, v, nv, i, ni); return m; }
 void r_mesh_update(Mesh *m, const Vtx *v, int nv, const uint16_t *i, int ni) { if (nv) bounds(m, v, nv); m->nvtx = nv; m->nidx = ni; gpu_mesh_update(m, v, nv, i, ni); }
 void r_mesh_free(Mesh *m) { gpu_mesh_free(m); memset(m, 0, sizeof *m); }
@@ -105,7 +105,7 @@ void r_begin(void) { nitems = 0; r_nlights = 0; r_nocc = r_nbody = 0; }
 Occ3 *r_occ_add(float d) { int i; if (r_nocc == 4) { if (occ_d[3] <= d) return 0; r_nocc--; } for (i = r_nocc++; i > 0 && occ_d[i - 1] > d; i--) { r_occ[i] = r_occ[i - 1]; occ_d[i] = occ_d[i - 1]; } occ_d[i] = d; return &r_occ[i]; }
 Body3 *r_body_add(float d) { int i; if (r_nbody == 6) { if (body_d[5] <= d) return 0; r_nbody--; } for (i = r_nbody++; i > 0 && body_d[i - 1] > d; i--) { r_body[i] = r_body[i - 1]; body_d[i] = body_d[i - 1]; } body_d[i] = d; return &r_body[i]; }
 void r_draw(const Mesh *m, const Mtl *mt, int first, int count, const M4 *mm, uint32_t tint) {
-    Item3 *it; v3 c; float s; if (nitems >= MAXITEMS || !count) return; it = &items[nitems++]; it->mesh = m; it->mesh2 = 0; it->lo = 0; it->blend = 0; it->mtl = mt; it->first = first; it->count = count; it->m = *mm;
+    Item3 *it; v3 c; float s; if (nitems >= MAXITEMS || !count) return; it = &items[nitems++]; it->mesh = m; it->mesh2 = 0; it->lo = 0; it->blend = 0; it->hid = 0; it->mtl = mt; it->first = first; it->count = count; it->m = *mm;
     it->tint[0] = powf(((tint >> 16) & 255) / 255.f, 2.2f); it->tint[1] = powf(((tint >> 8) & 255) / 255.f, 2.2f); it->tint[2] = powf((tint & 255) / 255.f, 2.2f); it->tint[3] = (tint >> 24) / 255.f;
     c = m_point(mm, V(m->cx, m->cy, m->cz)); it->x = c.x; it->y = c.y; it->z = c.z; s = sqrtf(mm->m[0] * mm->m[0] + mm->m[1] * mm->m[1] + mm->m[2] * mm->m[2]); { float s2 = sqrtf(mm->m[4] * mm->m[4] + mm->m[5] * mm->m[5] + mm->m[6] * mm->m[6]); if (s2 > s) s = s2; } it->rad = m->rad * s;
 }
@@ -130,8 +130,37 @@ void r_draw_anim(const Anim3 *a, const char *clip, float t, int loop, const M4 *
 void r_stats(const Item3 *t, int count) { int i, k; static struct { const Mesh *m; int n, t; } q[400]; static int nq; if (!t) { for (k = 0; k < 28; k++) { int b = -1; const char *nm = "built mesh"; for (i = 0; i < nq; i++) if (q[i].t > 0 && (b < 0 || q[i].t > q[b].t)) b = i; if (b < 0) break; for (i = 0; i < nmoc; i++) if (&moc[i].m->mesh == q[b].m) nm = moc[i].n; for (i = 0; i < nanc; i++) if (q[b].m >= anc[i].a->fr && q[b].m < anc[i].a->fr + anc[i].a->nframes) nm = anc[i].n; printf("%6dk triangles %4d draws  %s (%d)\n", q[b].t / 1000, q[b].n, nm, q[b].m->nidx / 3); q[b].t = 0; } nq = 0; return; }
     for (i = 0; i < nq; i++) if (q[i].m == t->mesh) break; if (i == nq) { if (nq >= 400) return; q[nq].m = t->mesh; q[nq].n = q[nq].t = 0; nq++; } q[i].n++; q[i].t += count / 3; }
 #endif
+/* ---- what the houses hide ----
+   Most of a town stands behind its first row of houses. The view is cut into upright strips a quarter of a degree wide; for every strip and a row of
+   distances the steepest line of sight that still ends at a house is kept. A thing farther away whose top stays under that line in all of its strips
+   cannot be seen and is left out of the picture (never out of the shadow maps). Strips and distances are rounded against hiding: the picture is the same, pixel for pixel. */
+#define HC 640
+#define HB 26
+static struct { float x0, z0, x1, z1, top; } house[800]; static int nhouse;
+void r_house(float x0, float z0, float x1, float z1, float top) { if (nhouse >= 800) return; house[nhouse].x0 = fminf(x0, x1); house[nhouse].x1 = fmaxf(x0, x1); house[nhouse].z0 = fminf(z0, z1); house[nhouse].z1 = fmaxf(z0, z1); house[nhouse++].top = top; }
+void r_house_top(float top) { if (nhouse && top > house[nhouse - 1].top) house[nhouse - 1].top = top; }
+/* strips that a rectangle touches, seen from the eye; 0 when it reaches behind the view */
+static int strips(float ax, float az, float dx0, float dz0, float dx1, float dz1, float *lo, float *hi) {
+    int i; *lo = 1e9f; *hi = -1e9f; for (i = 0; i < 4; i++) { float dx = i & 1 ? dx1 : dx0, dz = i & 2 ? dz1 : dz0, f = dx * ax + dz * az, r = dz * ax - dx * az, a; if (f < .05f * fabsf(r) + .01f) return 0; a = atan2f(r, f) * (720 / 3.1415927f) + HC / 2; if (a < *lo) *lo = a; if (a > *hi) *hi = a; } return 1;
+}
+static void hide(const View3 *v) {
+    static float H_[HB][HC], ux[HC + 1], uz[HC + 1], at[HB]; float ax = v->at.x - v->eye.x, az = v->at.z - v->eye.z, l = sqrtf(ax * ax + az * az), lo, hi, ey = v->eye.y; int i, k, c; if (!nhouse || l < .2f) return; ax /= l; az /= l;
+    for (i = 0; i <= HC; i++) { float a = (i - HC / 2) * (3.1415927f / 720), q = cosf(a), s = sinf(a); ux[i] = ax * q - az * s; uz[i] = az * q + ax * s; } for (at[0] = 5, k = 1; k < HB; k++) at[k] = at[k - 1] * 1.18f; for (k = 0; k < HB; k++) for (c = 0; c < HC; c++) H_[k][c] = -1e9f;
+    for (i = 0; i < nhouse; i++) {
+        float x0 = house[i].x0 - v->eye.x, x1 = house[i].x1 - v->eye.x, z0 = house[i].z0 - v->eye.z, z1 = house[i].z1 - v->eye.z, px = x0 > 0 ? x0 : x1 < 0 ? x1 : 0, pz = z0 > 0 ? z0 : z1 < 0 ? z1 : 0, h = house[i].top - ey, ix, iz, e0; int c0, c1;
+        if (h < .2f || px * px + pz * pz > 250 * 250 || px * px + pz * pz < .6f * .6f || !strips(ax, az, x0, z0, x1, z1, &lo, &hi)) continue; c0 = (int)ceilf(lo); c1 = (int)floorf(hi); if (c0 < 0) c0 = 0; if (c1 > HC) c1 = HC; if (c0 >= c1) continue; ix = px != 0 ? 1 / px : 0; iz = pz != 0 ? 1 / pz : 0; k = 0;
+#define NEAR_(c) (ix == 0 ? uz[c] * iz : iz == 0 ? ux[c] * ix : fminf(ux[c] * ix, uz[c] * iz))      /* one over the distance to the house along the edge of a strip */
+        for (e0 = NEAR_(c0), c = c0; c < c1; c++) { float e1 = NEAR_(c + 1), m = e0 < e1 ? e0 : e1, d; e0 = e1; if (m < .002f) continue; d = 1 / m; while (k > 0 && at[k - 1] >= d) k--; while (k < HB && at[k] < d) k++; if (k < HB && h * m > H_[k][c]) H_[k][c] = h * m; }
+    }
+    for (k = 1; k < HB; k++) for (c = 0; c < HC; c++) if (H_[k - 1][c] > H_[k][c]) H_[k][c] = H_[k - 1][c];
+    for (i = 0; i < nitems; i++) {
+        Item3 *t = &items[i]; const float *m = t->m.m; float hx = t->rad, hy = t->rad, hz = t->rad, dx, dz, nx, nz, d, s; int c0, c1; t->hid = 0; if (!t->mesh->ps && m[0] == 1 && m[5] == 1 && m[10] == 1) { hx = t->mesh->hx; hy = t->mesh->hy; hz = t->mesh->hz; }
+        dx = t->x - v->eye.x; dz = t->z - v->eye.z; nx = fmaxf(0, fabsf(dx) - hx); nz = fmaxf(0, fabsf(dz) - hz); d = sqrtf(nx * nx + nz * nz) * .999f; if (d < at[0] || !strips(ax, az, dx - hx, dz - hz, dx + hx, dz + hz, &lo, &hi) || lo < 0 || hi >= HC) continue;
+        s = t->y + hy + .02f - ey; if (s < 0) { nx = fabsf(dx) + hx; nz = fabsf(dz) + hz; s /= sqrtf(nx * nx + nz * nz); } else s /= d; for (k = HB - 1; at[k] > d; k--); c0 = (int)floorf(lo); c1 = (int)floorf(hi); for (c = c0; c <= c1 && H_[k][c] > s; c++); t->hid = c > c1;
+    }
+}
 /* the shadow maps keep one of a few fixed sizes: a size that follows the speed of the car moves every shadow edge in every picture */
-void r_view(const View3 *v) { static float keep[2]; float *k = &keep[v->y > 0]; View3 q = *v; if (v->shadow_r > *k || v->shadow_r < *k * .7f) *k = powf(2, ceilf(log2f(v->shadow_r) * 3) / 3); q.shadow_r = *k; gpu_view(&q, items, nitems); }
+void r_view(const View3 *v) { static float keep[2]; float *k = &keep[v->y > 0]; View3 q = *v; if (v->shadow_r > *k || v->shadow_r < *k * .7f) *k = powf(2, ceilf(log2f(v->shadow_r) * 3) / 3); q.shadow_r = *k; hide(&q); gpu_view(&q, items, nitems); }
 /* ---- builder ---- */
 void mb_init(MB *b, int cv, int ci) { memset(b, 0, sizeof *b); b->cv = cv; b->ci = ci; b->v = malloc(cv * sizeof(Vtx)); b->i = malloc(ci * 2); }
 void mb_free(MB *b) { free(b->v); free(b->i); memset(b, 0, sizeof *b); }

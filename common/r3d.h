@@ -35,20 +35,20 @@ v3 m_point(const M4 *m, v3 p); v3 m_dir(const M4 *m, v3 p); M4 m_inv_rigid(M4 m)
 #define MF_SKIN 2048     /* soft wrap lighting with a warm terminator */
 typedef struct { int id; int w, h; } Tex;
 typedef struct { Tex albedo, normal; float rough, uvscale; int flags; float tint[3]; float bump; Tex blend, blendn; float uv2; } Mtl;
-typedef struct { int vb, ib, nidx, nvtx; float cx, cy, cz, rad; void *gpu; int off; float ps; } Mesh;   /* ps > 0: one packed animation frame at byte off, positions in steps of ps */
+typedef struct { int vb, ib, nidx, nvtx; float cx, cy, cz, rad, hx, hy, hz; void *gpu; int off; float ps; } Mesh;   /* ps > 0: one packed animation frame at byte off, positions in steps of ps */
 typedef struct { int16_t p[3], pad; uint32_t n; } FVtx;   /* 12 bytes; n packed by gpu_packn */
 typedef struct { int mtl; int first, count; } Part3;
 typedef struct { Mesh mesh; int nparts; struct { char name[24]; Mtl *mtl; int first, count, lfirst, lcount; } part[24]; const Mesh *lo; } Model;      /* lo: lighter copy for the distance, from <name>_lo.mdl */
 typedef struct { char name[8]; int first, count; } Clip3;
 typedef struct { int nparts, nframes, nclips; struct { char name[24]; Mtl *mtl; int first, count; } part[8]; Clip3 clip[12]; Mesh *fr; } Anim3;
-typedef struct { const Mesh *mesh, *mesh2, *lo; int lfirst, lcount; float blend; const Mtl *mtl; int first, count; M4 m; float tint[4]; float x, y, z, rad; } Item3;
+typedef struct { const Mesh *mesh, *mesh2, *lo; int lfirst, lcount; float blend; const Mtl *mtl; int first, count; M4 m; float tint[4]; float x, y, z, rad; int hid; } Item3;      /* hid: a house stands in front of all of it, only its shadow is drawn */
 typedef struct { v3 sun, suncol, horizon, ground; v3 sh[9]; Tex tex; float rc, rs, gain; } Sky;   /* rc, rs: turn of the picture about y */
 typedef struct {
     int x, y, w, h;               /* pixels, y down */
     v3 eye, at, up; float fovy, znear, zfar;
     v3 focus; float shadow_r;     /* centre and radius of the sharpest shadow cascade */
 } View3;
-typedef struct { float fog_density, fog_height; float exposure, sat; v3 fogcol; float wind, time, bloom, night; float dust[4], shafts, low[3], clouds, soft; } Env3;       /* dust: linear colour and amount on paint; shafts: sun rays; low: ground haze density, height, level; soft: how much wider than the bare sun the shadow edges are (0 = 1) */
+typedef struct { float fog_density, fog_height; float exposure, sat; v3 fogcol; float wind, time, bloom, night; float dust[4], shafts, low[3], clouds, soft; int floor; } Env3;       /* dust: linear colour and amount on paint; shafts: sun rays; low: ground haze density, height, level; soft: how much wider than the bare sun the shadow edges are (0 = 1); floor: 1 = ground all round for at least 50 m, the PS3 then paints no sky under it */
 typedef struct { M4 inv; float hl, hw, clear, top; } Occ3; extern Occ3 r_occ[4]; extern int r_nocc;   /* soft contact shade under vehicles, nearest first, cleared by r_begin */
 typedef struct { float x, y, z, h; } Body3; extern Body3 r_body[6]; extern int r_nbody;   /* people: feet and height, nearest first; shade at the feet and from the street lamps */
 Occ3 *r_occ_add(float d); Body3 *r_body_add(float d);   /* a place in the list for something d metres away, or 0 */
@@ -71,6 +71,8 @@ void r_mesh_update(Mesh *m, const Vtx *v, int nv, const uint16_t *idx, int ni); 
 void r_mesh_free(Mesh *m);
 /* submission: r_begin, any number of r_draw, then r_view for each camera; list is kept until r_begin */
 void r_begin(void);
+void r_house(float x0, float z0, float x1, float z1, float top);   /* a closed block on the ground that hides what is behind it; top = its height. Once, while the map is built */
+void r_house_top(float top);                    /* the last one has a parapet */
 void r_draw(const Mesh *m, const Mtl *mt, int first, int count, const M4 *mm, uint32_t tint);
 extern float r_lod;                             /* metres (at a 60 degree lens) from which the lighter copies are used */
 int r_far(const Item3 *t, const View3 *v);
