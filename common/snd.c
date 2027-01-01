@@ -86,8 +86,8 @@ typedef struct { int bpm; const char *drum; int nb; const signed char *mel; cons
 /* semitone offsets from the root, -1 = rest ('hold'); all melodies written for this project */
 #define R -1
 static const signed char m0[] = { /* hijaz, relaxed */
- 0,R,R,1,4,R,1,R,0,R,R,R,R,R,-3,R,  0,R,1,R,4,R,5,R,4,R,1,R,0,R,R,R,  7,R,R,8,7,R,5,R,4,R,5,R,1,R,R,R,  4,R,1,R,0,R,-3,R,0,R,R,R,R,R,R,R,
- 7,R,8,R,10,R,8,7,8,R,7,R,5,R,4,R,  5,R,7,R,5,4,1,R,4,R,R,R,R,R,1,R,  0,R,1,4,5,R,4,R,1,R,4,1,0,R,R,R,  -3,R,0,R,1,R,0,R,0,R,R,R,R,R,R,R };
+ 0,R,R,R,7,R,R,5,R,R,4,R,5,R,R,R,  8,R,R,7,R,R,4,R,1,R,R,R,0,R,R,R,  5,R,R,R,1,R,4,R,R,R,-2,R,R,R,1,R,  0,R,R,-5,R,R,0,R,R,R,R,R,4,R,5,R,
+ 8,R,R,R,12,R,R,8,R,R,5,R,R,R,8,R,  10,R,R,8,R,R,5,R,12,R,R,R,10,R,R,R,  7,R,R,4,R,R,10,R,R,R,1,R,4,R,R,R,  0,R,R,R,7,R,R,R,0,R,R,R,R,R,R,R };
 static const signed char b0[] = {0,0,-2,0, 5,5,-2,0};
 static const signed char m1[] = { /* fast dance, minor with raised 4th */
  0,R,0,3,R,2,0,R,7,R,6,3,R,2,0,R,  0,R,0,3,R,2,0,R,-2,R,0,2,R,0,R,R,  7,R,7,10,R,8,7,R,6,R,3,6,R,7,R,R,  3,R,2,0,R,-2,0,R,0,R,R,0,R,R,R,R,
@@ -102,8 +102,8 @@ static const signed char m3[] = { /* road theme, bright mode with a flat seventh
  10,R,R,R,9,R,10,R,R,7,R,R,5,R,R,R,  9,R,R,R,7,R,9,R,R,5,R,R,4,R,R,R,  5,R,R,4,R,R,2,R,R,5,R,R,-2,R,R,2,  R,R,0,R,R,R,R,R,0,R,2,0,R,R,R,R };
 static const signed char b3[] = {0,-2,0,5, -2,5,-2,0};
 static const signed char m4[] = { /* market shuffle, phrygian dominant, syncopated */
- R,R,7,R,8,7,R,5,R,4,R,5,4,R,1,R,  0,R,R,1,R,4,R,R,5,R,4,1,R,0,R,R,  R,R,7,R,8,7,R,10,R,8,R,7,8,R,7,R,  5,R,R,4,R,5,R,R,7,R,R,R,R,R,R,R,
- 12,R,R,10,R,8,7,R,8,R,R,7,R,5,4,R,  5,R,R,4,R,1,0,R,1,R,4,R,5,R,4,R,  R,R,0,1,4,R,5,R,7,R,8,7,5,R,4,R,  1,R,4,1,0,R,R,R,0,R,R,R,R,R,R,R };
+ 0,R,7,R,R,4,R,7,R,R,1,R,5,R,4,R,  R,R,0,R,4,R,R,8,R,7,R,R,4,R,R,R,  0,R,7,R,R,4,R,7,R,R,12,R,8,R,10,R,  R,R,5,R,8,R,R,5,R,10,R,R,8,R,R,R,
+ 12,R,R,8,R,12,R,R,5,R,8,R,R,10,R,R,  10,R,R,5,R,10,R,R,1,R,5,R,R,4,R,R,  7,R,4,R,R,8,R,4,R,R,7,R,1,R,5,R,  R,R,0,R,4,R,0,R,R,R,7,R,0,R,R,R };
 static const signed char b4[] = {0,0,0,5, 5,-2,0,0};
 #undef R
 /* rests are written as -1 above; real -1 is never used as a pitch */

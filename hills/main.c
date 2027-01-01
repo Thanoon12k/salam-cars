@@ -49,7 +49,7 @@ static void finish(void) {
     int i; earned[0] = earned[1] = 0; newbest = 0;
     for (i = 0; i < nplayers; i++) { int d = (int)P[i].dist; earned[i] = P[i].coins + P[i].bonus + d; money += earned[i]; total_flips += P[i].flips; if (mode != MODE_RACE) { if (d > best[stage]) { best[stage] = d; newbest = 1; } } else if (P[i].finished && rlen == 1) { int t = (int)(P[i].finish * 100); if (!bestrace[stage] || t < bestrace[stage]) { bestrace[stage] = t; newbest = 1; } } }
     winner_prev = -1; if (mode == MODE_RACE && nplayers > 1) { winner_prev = !P[0].finished && !P[1].finished ? (P[0].dist >= P[1].dist ? 0 : 1) : P[0].finished && (!P[1].finished || P[0].finish <= P[1].finish) ? 0 : 1; wins[winner_prev]++; } else if (nplayers > 1) winner_prev = P[0].dist >= P[1].dist ? 0 : 1;
-    save(); quiet(); if (newbest) snd_play(SFX_WIN, .8f, 0); else snd_play(SFX_LOSE, .6f, 0); go(S_RESULT); for (i = 0; i < 2; i++) pads[i].rumble = 0;
+    save(); quiet(); if (newbest) snd_play(SFX_WIN, .8f, 0); else if (mode == MODE_RACE && (P[0].finished || P[1].finished)) snd_play(SFX_CASH, .7f, 0);      /* the winner had his tune at the line */ else snd_play(SFX_LOSE, .6f, 0); go(S_RESULT); for (i = 0; i < 2; i++) pads[i].rumble = 0;
 }
 static void payout(void) { int i; if (demo) return; for (i = 0; i < nplayers; i++) { money += P[i].coins + P[i].bonus + (int)P[i].dist; total_flips += P[i].flips; if (mode != MODE_RACE && (int)P[i].dist > best[stage]) best[stage] = (int)P[i].dist; } save(); }      /* leaving from the pause menu keeps what was earned */
 static void to_menu(int s) { quiet(); demo = 1; two_players = 0; P[0].car = 0; P[0].who = 0; sim_start(0, MODE_SOLO, 1); snd_music(0); go(s); }
