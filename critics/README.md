@@ -12,7 +12,7 @@
 | 06 | [الشخصيات والحركة](../.claude/agents/critic-06-characters.md) | سلام وأحمد والناس: الوجه والملابس والمشي | `tools/people.py, assets/*.anm, assets/face_*.tex` | `reports/06-characters.md` | **موافق** (الجولة الخامسة) |
 | 07 | [الواجهة واللهجة](../.claude/agents/critic-07-interface.md) | القوائم والعدادات والكتابة العراقية | `hills/main.c, city/, common/gfx.c, common/font.h` | `reports/07-interface.md` | **موافق** (الجولة الخامسة) |
 | 08 | [الصوت](../.claude/agents/critic-08-sound.md) | المكاين والمؤثرات والموسيقى | `common/snd.c, common/snd.h` | `reports/08-sound.md` | **موافق** (الجولة الخامسة) |
-| 09 | [الأداء والـPS3](../.claude/agents/critic-09-performance.md) | السرعة، الذاكرة، والتشغيل على الأجهزة | `platform/, ps3/, Makefile, common/r3d.c` | `reports/09-performance.md` | مرفوض. تصليحه تركّب وينتظر الجولة الخامسة |
+| 09 | [الأداء والـPS3](../.claude/agents/critic-09-performance.md) | السرعة، الذاكرة، والتشغيل على الأجهزة | `platform/, ps3/, Makefile, common/r3d.c` | `reports/09-performance.md` | مرفوض. ماكو عيب مفتوح، وباقي شرط واحد: قياس 60 صورة على كارت شاشة حقيقي (`F10`) |
 | 10 | [اللعب والأصالة](../.claude/agents/critic-10-gameplay.md) | متعة اللعب، لعب اثنين، والصعوبة | `hills/, city/` | `reports/10-gameplay.md` | **موافق** (الجولة الخامسة) |
 
 ## طريقة الشغل
