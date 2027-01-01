@@ -8,7 +8,7 @@
 | 02 | [البيئة](../.claude/agents/critic-02-environment.md) | الگاع، الشجر، البنايات، السما، الضباب، وتفاصيل المكان | `hills/draw.c, city/, tools/bake_tex.py, assets/` | `reports/02-environment.md` | **موافق** (الجولة الخامسة) |
 | 03 | [الضلال والإضاءة](../.claude/agents/critic-03-shadows.md) | ضل الشمس، الضل الناعم، الانعكاس، والسطوع | `platform/gpu_gl.c, platform/gpu_rsx.c, common/r3d.c` | `reports/03-shadows.md` | **موافق** (الجولة الخامسة) |
 | 04 | [الألوان](../.claude/agents/critic-04-colours.md) | تناسق الألوان وراحة العين | `common/mtl.c, tools/bake_tex.py, ألوان الواجهة` | `reports/04-colours.md` | **موافق** (الجولة الخامسة) |
-| 05 | [السيارات](../.claude/agents/critic-05-vehicles.md) | شكل السيارات وتفاصيلها الصغيرة | `tools/cars.py, tools/carlist.py, assets/*.mdl` | `reports/05-vehicles.md` | مرفوض. تصليحه تركّب وينتظر الجولة الخامسة |
+| 05 | [السيارات](../.claude/agents/critic-05-vehicles.md) | شكل السيارات وتفاصيلها الصغيرة | `tools/cars.py, tools/carlist.py, assets/*.mdl` | `reports/05-vehicles.md` | **موافق** (الجولة الخامسة) |
 | 06 | [الشخصيات والحركة](../.claude/agents/critic-06-characters.md) | سلام وأحمد والناس: الوجه والملابس والمشي | `tools/people.py, assets/*.anm, assets/face_*.tex` | `reports/06-characters.md` | مرفوض. تصليحه تركّب وينتظر الجولة الخامسة |
 | 07 | [الواجهة واللهجة](../.claude/agents/critic-07-interface.md) | القوائم والعدادات والكتابة العراقية | `hills/main.c, city/, common/gfx.c, common/font.h` | `reports/07-interface.md` | **موافق** (الجولة الخامسة) |
 | 08 | [الصوت](../.claude/agents/critic-08-sound.md) | المكاين والمؤثرات والموسيقى | `common/snd.c, common/snd.h` | `reports/08-sound.md` | **موافق** (الجولة الخامسة) |
