@@ -137,7 +137,7 @@ static void hud(int i, float x, float y, float w, float h, int full) {
     else if (p->msgt > 0) { float k = p->msgt > 1.5f ? 1 + (p->msgt - 1.5f) * 1.2f : 1; g_texto(cx, cy, 38 * k, GOLD, INK, A_CENTER, p->msg); if (p->msgv) { snprintf(b, sizeof b, "+%d", p->msgv); g_texto(cx, cy + 40, 30, WH, INK, A_CENTER, b); } }
     else if (p->fuel <= 0 && !race) g_texto(cx, cy, 32, BAD, INK, A_CENTER, "خلص البانزين، ادعي بنزلة!");
 }
-static void keys(int who, float cx, float y) { g_btn_player = who; if (nplayers > 1) { hintat(cx, y, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن"); g_btn_player = 0; return; } hintat(cx, y - 48, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن   \x09 استراحة"); hintat(cx, y, "بالهوا: \x08 و \x07 يميلون السيارة"); g_btn_player = 0; }
+static void keys(int who, float cx, float y) { g_btn_player = who; if (nplayers > 1) { hintat(cx + 158, y, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن   \x09 استراحة"); hintat(cx - 250, y, "بالهوا: \x08 و \x07 يميلون السيارة"); g_btn_player = 0; return; } hintat(cx, y - 48, "\x08 بانزين   \x07 بريك ورجوع   \x04 هورن   \x09 استراحة"); hintat(cx, y, "بالهوا: \x08 و \x07 يميلون السيارة"); g_btn_player = 0; }
 static void tags(void) { float x[2], y[2]; int i; for (i = 0; i < 2; i++) { Player *p = &P[i]; if (!draw_project(p->b.x, p->b.y + cars[p->car].heady + .55f, i ? -1.35f : 1.35f, &x[i], &y[i])) return; } if (fabsf(x[0] - x[1]) < 90 && fabsf(y[0] - y[1]) < 30) y[y[1] < y[0]] -= 30; for (i = 0; i < 2; i++) g_texto(x[i], y[i], 24, PC[P[i].who], INK, A_CENTER, PN[P[i].who]); }
 static void draw_play(void) {
     int i, help = st == S_PLAY && (game_time < (best[0] == 0 ? 22 : 5) || countdown > 0);
